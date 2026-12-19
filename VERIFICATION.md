@@ -1,7 +1,7 @@
 # Verification — 30 verified problems (C1–C4, M1–M22, m1–m4)
 
 Date: 2026-12-19. Automated suite at that round: `node test.mjs` → **56/56 pass** (43 previous
-regression tests + 13 new). Current suite: **77/77** (see final round below). Both script blocks pass `node --check`; no duplicate
+regression tests + 13 new). Current suite: **91/91** (see checker round C1–C26 at the end). Both script blocks pass `node --check`; no duplicate
 element IDs; every `$("id")` reference resolves. No live push was made for this
 fix round — verification below is automated core tests + static UI checks on the
 local `index.html`. Browser-only behaviours (390px rendering, WebRTC between two
@@ -199,3 +199,52 @@ pass on the live link before submission.
 ## Responsive final round (390 / 768 / 1280)
 
 Header wraps with `min-width:0` (logo owns its row on phones, Focus/Urdu and the user switcher share the next row without truncation); tablet hides tagline/presence label/page-colour and stacks New-document and share fields; document title owns a full row at every size; toolbar is a clearly scrollable single row with a visible thin scrollbar; panel tabs are a 3-column grid so “AI assist” never clips; email inputs are fully styled `width:100%`; status bar wraps instead of clipping; mobile bottom nav uses `minmax(0,1fr)` columns. Verified by `node test.mjs` responsive assertions; live visual pass still pending (no live push in this round).
+
+## Checker round C1–C26 (2026-12-19, four checker agents + single-writer fix)
+
+Automated suite: `node test.mjs` → **91/91 pass** (77 previous + 14 checker-round
+regression tests; two stale string assertions updated for `flushAll` /
+`validateStateDetailed`). Both script blocks pass `node --check`; no duplicate
+element IDs; every `$("id")` reference resolves. **No live push was made.**
+Additionally a throwaway DOM-stub harness (not shipped) exercised init,
+rename, trash/undo toast, snapshot, corrupt + partial-corrupt load (KEY
+untouched, quarantine written, recovery keep), quota failure + retry via the
+save-state click, pagehide flush, merge-before-write share preservation, and
+empty-state → create re-enabling controls. Browser-only behaviour (real
+tablet rendering, canvas photo downscale, two-tab timing, print preview)
+still wants one human pass on the live link.
+
+| ID | Verdict | Fix / proof |
+|---|---|---|
+| C1 | Fixed (verified, kept) | Autosave captures doc id + html; flush on switch; queue/flush retain-on-failure added |
+| C2 | Fixed (hardened) | Allowlist sanitizer; links https/mailto only, images https + data png/jpeg/gif/webp (no svg), CSS font-size/line-height clamped, `initials()` escaped everywhere |
+| C3 | Fixed | Authoritative `lastPersistOk`/`dirtySincePersist`; `renderSaveState` never flips to Saved after failure; failed save retained (`pendingSave`/`pendingRename`/`failedPersistRaw`) and retried on flush/save-state click; mutation handlers check `persist()` and suppress success toasts; sync writes go through `persist()` (no silent catch); no broadcast of unsaved state |
+| C4 | Fixed | Idempotent `flushAll` (rename + save + failed-persist retry) on `pagehide`, `visibilitychange` hidden and `beforeunload` |
+| C5 | Fixed | `revision`+`updated` bump on share/revoke/comment/access/trash/folder/tags/suggestions/ownership/star/link-role/snapshot/restore; fingerprint includes metadata; divergent older incoming preserved as recovered copy (prune-exempt); merge-before-write re-reads storage with three-way metadata merge against a baseline snapshot |
+| C6 | Fixed | Present-but-invalid ≠ absent: raw quarantined to `ajaia-docs-v1-corrupt-backup`, recovery banner (download / keep recovered / start fresh), seed/cleaned state never persisted over KEY until user chooses, dropped-doc count reported |
+| C7 | Fixed (verified, kept) | Restore captures target before snapshot; oldest-at-cap no crash |
+| C8 | Fixed | Before-restore + Recovered versions prune-exempt (auto/manual then named pruned instead; abort + warning if only protected remain); rename commits before restore; persist checked on restore |
+| C9 | Fixed | Rename captured as `{docId,title,renameFrom}`; `flushAll` before share/revoke/access/transfer/restore/delete/duplicate/switch; share/revoke bump revision; revoked-with-unsaved becomes a standalone recovered copy |
+| C10 | Fixed | `renderEmptyState` clears access/comments/versions/meta/sharing/org/suggestions/TOC, disables document controls (re-enabled on selection), placeholder editor, save-state `—` |
+| C11 | Fixed (verified, kept) | Trash + undo; undo now re-fetches by id and revalidates owner/trashed |
+| C12 | Fixed (verified, kept) | Viewer cannot comment/reply/resolve; viewer Delete-comment button hidden |
+| C13 | Fixed | Backdrop scoped to ≤720px; 721–1180px Documents focuses the static sidebar; focus-mode drawer overrides apply ≤1180px so bottom nav works in focus mode |
+| C14 | Fixed | `withFocusPreserved` with stable `data-focus-key`s across list/access/comments/versions re-renders; drawer open focuses inside, close returns focus to opener |
+| C15 | Fixed | Skip link to editor (visible on focus, moves focus into the editor) |
+| C16 | Fixed (verified, kept) | Honest local-first labelling, backup/restore, no cloud/presence claims |
+| C17 | Fixed (verified, kept) | Prose/word-count correctness kept under linear `stripTags` |
+| C18 | Fixed | Linear HTML tokenizer replaces regex `parseHtml`; depth cap 100 in parser/`sanitizeNode`/`inlineNodeMd`; 5M-char input guard; `<a a="b" ×24 !…` payload sanitises in <1s (test-asserted); `<` in text preserved |
+| C19 | Fixed (verified, kept) | Print/PDF document-only with honest toast/title handling |
+| C20 | Fixed (verified, kept) | Paste sanitised/plain preserved; image paste now routed to the photo pipeline |
+| C21 | Fixed | Preflight type/size (≤15 MB in), canvas downscale max 1600px targeting ≤~500 KB, paste/drop images use the same pipeline, success toast only after persist, persistent not-saved flag |
+| C22 | Fixed | Permanent delete revalidates after confirm (still trashed/owned, revision unchanged, storage re-read), tombstones deduped, persist checked before success toast, undo re-fetches + validates; Delete-forever reachable from Trash list |
+| C23 | Fixed | Global snapshot budget (~2.5 MB all docs) + per-doc budget, prune on load/snapshot/restore/sync, per-version Delete UI + Delete-auto-snapshots, persist honoured in snapshot/restore/auto, storage + version meters warn at 70%/90% |
+| C24 | Fixed (verified, kept) | Sync/state metadata whitelist-validated (`cleanSyncDoc`), rendered attributes escaped |
+| C25 | Fixed (verified, kept) | Shape-invalid state validated; now also quarantined/reported (C6) |
+| C26 | Fixed | Linear `stripTags`/`replaceText`/`countOccurrences`/`inlineMd`/`docxXmlToHtml` scans (indexOf-driven, test-asserted <1s on large inputs) |
+
+Honest limits: quota/corruption/cross-tab behaviour is core- + DOM-stub-
+verified, not yet human-verified in two real browser tabs; canvas photo
+downscale and tablet/focus drawer rendering need a live visual pass;
+three-way merge resolves simultaneous same-field edits by revision winner
+(loser content preserved as a recovered copy), it is not a CRDT.

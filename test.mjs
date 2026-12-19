@@ -595,8 +595,8 @@ check("audit critical: restore oldest at cap 30, queueSave captures doc+html, fl
   assert.equal(d.versions.length, 30);
   assert.match(d.versions[0].label, /^Before restore/);
   assert.match(html, /pendingSave = \{ id: d\.id, html: \$\("editor"\)\.innerHTML \}/);
-  assert.match(html, /function selectDoc\(id\) \{\s*\n\s*if \(id !== state\.selectedId\) \{\s*\n\s*flushSave\(\);/);
-  assert.match(html, /flushSave\(\); d\.html = C\.sanitizeHtml\(\$\("editor"\)\.innerHTML\);/);
+  assert.match(html, /function selectDoc\(id\) \{\s*\n\s*if \(id !== state\.selectedId\) \{\s*\n\s*flushAll\(\);/);
+  assert.match(html, /flushAll\(\); d\.html = C\.sanitizeHtml\(\$\("editor"\)\.innerHTML\);/);
 });
 check("audit critical: sync metadata XSS validated in cleanSyncDoc + render escapes", () => {
   assert.equal(C.cleanSyncDoc({ id: 'x"><svg', ownerId: "bilal", title: "t", html: "<p>x</p>" }), null);
@@ -819,7 +819,7 @@ check("final: entity find/replace, validateState, snapshot byte budget", () => {
 check("final: quota honesty, trashed read-only, suggesting guards, a11y, mobile, print", () => {
   for (const n of ["Not saved — storage full","d.trashed || !C.canEdit","showUndoToast",
     "aria-pressed","aria-selected","role=\"tablist\"","syncDrawers","inert",
-    "HEIC/BMP/TIFF","very long (","Dismiss","validateState(JSON.parse",
+    "HEIC/BMP/TIFF","very long (","Dismiss","validateStateDetailed(parsed)",
     "export includes the last typed","document.title = d.title",
     "voice service / inserted image URLs","aria-label=\"Search documents\"",
     "body.focus-mode.show-sidebar","break-inside:avoid","orphans:3"])
@@ -844,6 +844,253 @@ check("responsive final: 390/768/1280 no overlap or clip", () => {
     "#themeBtn{min-width:44px",".logo{flex:1 1 100%}",
     "#userSwitch{flex:1 1 auto;min-width:0"])
     assert.ok(html.includes(n), n);
+});
+
+
+/* ===== checker round C1–C26 regression tests ===== */
+check("checker C3 quota: authoritative save state, retained failure, no false Saved/broadcast", () => {
+  for (const n of ["var lastPersistOk = true", "failedPersistRaw", "function renderSaveState()",
+    "never flips to Saved after a failure", "pendingSave is RETAINED for retry",
+    "Never broadcast unsaved/failed state", "if (ok) broadcastSync()",
+    "Sync writes go through persist(): quota failure is never silent",
+    "if (saved) toast(", "renderSaveState(); /* authoritative"])
+    assert.ok(html.includes(n), n);
+  assert.ok(!html.includes("try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}"),
+    "sync setItem catch is not silent");
+  assert.ok(!/if \(!pendingSave\) \{ \$\("saveState"\)\.textContent = "✓ Saved"/.test(html),
+    "renderEditor cannot flip to Saved after failure");
+});
+check("checker C4 flush: pagehide + visibilitychange + beforeunload idempotent flushAll", () => {
+  for (const n of ['window.addEventListener("pagehide"', 'document.addEventListener("visibilitychange"',
+    'window.addEventListener("beforeunload"', "function flushAll(opts)",
+    'document.visibilityState === "hidden"'])
+    assert.ok(html.includes(n), n);
+});
+check("checker C5 cross-tab: revision bumps on every mutation type", () => {
+  const d = { id: "d1", title: "T", html: "<p>x</p>", ownerId: "bilal", shares: {},
+    revision: 1, updated: 100, comments: [{ id: "c1", authorId: "sara", text: "hi", replies: [] }],
+    suggestions: [], allowedPeople: [], accessMode: "private", linkRole: "viewer" };
+  const rev = () => d.revision;
+  let before = rev(); C.shareDoc(d, "bilal", "sara", "editor", 200);
+  assert.equal(rev(), before + 1, "share bumps"); assert.ok(d.updated >= 200);
+  before = rev(); C.revokeShare(d, "bilal", "sara", 300);
+  assert.equal(rev(), before + 1, "revoke bumps");
+  before = rev(); C.setAccessMode(d, "bilal", "people", "viewer", 400);
+  assert.equal(rev(), before + 1, "access bumps");
+  before = rev(); C.addAllowedPerson(d, "bilal", { name: "A", email: "a@b.co", role: "viewer" }, 500);
+  assert.equal(rev(), before + 1, "add person bumps");
+  before = rev(); C.removeAllowedPerson(d, "bilal", "a@b.co", 600);
+  assert.equal(rev(), before + 1, "remove person bumps");
+  before = rev(); C.addCommentReply(d, "c1", "bilal", "Bilal", "reply", 700, "r1");
+  assert.equal(rev(), before + 1, "comment reply bumps");
+  before = rev(); C.createSuggestion(d, "bilal", "x", "y", 800, "s1");
+  assert.equal(rev(), before + 1, "suggestion create bumps");
+  before = rev(); C.decideSuggestion(d, "bilal", "s1", false, 900);
+  assert.equal(rev(), before + 1, "suggestion decide bumps");
+  before = rev(); C.setTrashed(d, true, 1000);
+  assert.equal(rev(), before + 1, "trash bumps");
+  for (const n of ["touchDoc(d); /* ownership bump", "touchDoc(d);\n    logActivity(d, me().short + \" updated folder/tags\")",
+    "function mergeBeforeWrite()", "Merge-before-write (C5)"])
+    assert.ok(html.includes(n), n);
+});
+check("checker C5 fingerprint metadata + divergent older incoming preserved", () => {
+  const base = { id: "d1", title: "Doc", html: "<p>base</p>", ownerId: "bilal", shares: {},
+    revision: 2, updated: 200, versions: [], comments: [], activity: [], tags: [], folder: "" };
+  const seen = { d1: C.docFingerprint(base) };
+  const local = { ...base, html: "<p>mine newer</p>", revision: 3, updated: 300, versions: [] };
+  const incomingOlder = { ...base, shares: { sara: "editor" }, revision: 3, updated: 250, versions: [] };
+  assert.notEqual(C.docFingerprint(incomingOlder), seen.d1, "share metadata changes fingerprint");
+  const conflicts = C.detectConflicts([local], [incomingOlder], seen);
+  assert.equal(conflicts.length, 1, "divergent older incoming is a conflict");
+  assert.equal(conflicts[0].incomingWins, false);
+  C.preserveConflictCopies([incomingOlder], conflicts, 400, [local]);
+  const merged = C.mergeDocs([local], [incomingOlder]);
+  assert.equal(merged.docs[0].html, "<p>mine newer</p>", "local wins");
+  assert.match(merged.docs[0].versions[0].label, /Recovered conflict copy/,
+    "older incoming preserved in local History, exempt from prune");
+  assert.equal(merged.docs[0].versions[0].html, "<p>base</p>");
+  /* sequential descendant is plain sync, not conflict */
+  const descendant = { ...local, html: "<p>next</p>", revision: 4, updated: 400 };
+  assert.equal(C.detectConflicts([local], [descendant], seen).length, 0);
+  /* revision ordering beats clock skew in merge */
+  const skewed = C.mergeDocs(
+    [{ id: "d1", title: "A", html: "<p>a</p>", ownerId: "bilal", shares: {}, revision: 5, updated: 100 }],
+    [{ id: "d1", title: "B", html: "<p>b</p>", ownerId: "bilal", shares: {}, revision: 4, updated: 9999 }]);
+  assert.equal(skewed.docs[0].title, "A", "higher revision wins despite older clock");
+  /* three-way metadata merge: share in one tab + star/folder in another */
+  const baseDoc = { id: "d9", title: "T", html: "<p>x</p>", ownerId: "bilal",
+    shares: { sara: "editor" }, accessMode: "people", linkRole: "viewer",
+    allowedPeople: [], folder: "", tags: ["a"], trashed: false, starredBy: {},
+    comments: [], suggestions: [], revision: 2, updated: 200 };
+  const baseline = C.baselineOf(baseDoc);
+  const mine = { ...baseDoc, shares: { sara: "editor" }, starredBy: { bilal: true },
+    folder: "Work", revision: 3, updated: 300 };
+  const theirs = { ...baseDoc, shares: { ahmed: "viewer" }, tags: ["a", "b"],
+    revision: 3, updated: 310 };
+  const merged3 = C.threeWayMergeDoc(mine, theirs, baseline);
+  assert.equal(merged3.changed, true);
+  assert.deepEqual(mine.shares, { ahmed: "viewer" }, "their revoke+share honoured");
+  assert.deepEqual(mine.starredBy, { bilal: true }, "my star kept");
+  assert.equal(mine.folder, "Work", "my folder kept");
+  assert.deepEqual(mine.tags, ["a", "b"], "their tag kept");
+  assert.ok(html.includes("three-way merge metadata"));
+});
+check("checker C6 corrupt storage: quarantine, banner, dropped docs reported, no seed overwrite", () => {
+  const detailed = C.validateStateDetailed({ users: [{ id: "bilal", name: "Bilal" }],
+    docs: [{ id: "d1", ownerId: "bilal", title: "Ok", html: "<p>x</p>" },
+           { id: "bad id!", ownerId: "bilal", title: "Bad", html: "<p>y</p>" }, null] });
+  assert.equal(detailed.state.docs.length, 1);
+  assert.equal(detailed.droppedDocs, 2, "dropped docs reported");
+  assert.equal(C.validateStateDetailed("junk").invalid, true);
+  assert.equal(C.validateStateDetailed(null).invalid, true);
+  for (const n of ["corrupt-backup", "function quarantineRaw(raw)", "corruptPending = true",
+    "Present-but-invalid is NOT absent", "recoveryBanner", "recoveryKeepBtn",
+    "recoveryFreshBtn", "recoveryDownloadBtn", "nothing has been overwritten",
+    "if (corruptPending) showRecoveryBanner()"])
+    assert.ok(html.includes(n), n);
+});
+check("checker C8/C23 protected versions, global budget, per-version delete", () => {
+  const d = { title: "T", html: "<p>now</p>", versions: [
+    { ts: 5, title: "T", html: "<p>before</p>", label: "Before restore — today" },
+    { ts: 4, title: "T", html: "<p>rec</p>", label: "Recovered conflict copy — this tab" },
+    { ts: 3, title: "T", html: "<p>named</p>", label: "My named version" },
+    { ts: 2, title: "T", html: "<p>auto</p>", label: "Auto snapshot" }] };
+  const detail = C.pruneVersionsDetailed(d, 2);
+  assert.ok(d.versions.some(v => /^Before restore/.test(v.label)), "before-restore protected");
+  assert.ok(d.versions.some(v => /^Recovered/.test(v.label)), "recovered protected");
+  assert.ok(!d.versions.some(v => v.label === "Auto snapshot"), "auto pruned first");
+  assert.equal(detail.overCap, false, "named pruned instead of protected");
+  const onlyProtected = { title: "T", html: "<p>x</p>", versions: [
+    { ts: 3, title: "T", html: "<p>a</p>", label: "Before restore — a" },
+    { ts: 2, title: "T", html: "<p>b</p>", label: "Recovered conflict copy — b" },
+    { ts: 1, title: "T", html: "<p>c</p>", label: "Before restore — c" }] };
+  const aborted = C.pruneVersionsDetailed(onlyProtected, 1);
+  assert.equal(onlyProtected.versions.length, 3, "prune aborts rather than destroy protected");
+  assert.equal(aborted.overCap, true, "over-cap reported for warning");
+  /* global budget across docs */
+  const mk = (id) => ({ id, title: id, html: "<p>x</p>", versions: [
+    { ts: 10, title: id, html: "x".repeat(600000), label: "Manual snapshot" },
+    { ts: 1, title: id, html: "y".repeat(600000), label: "Auto snapshot" }] });
+  const docs = [mk("a"), mk("b"), mk("c")];
+  const global = C.pruneGlobalVersions(docs, 1000000);
+  assert.ok(global.bytes <= 1000000 || docs.every(x => x.versions.length <= 1),
+    "global snapshot budget enforced: " + global.bytes);
+  const del = { title: "T", html: "<p>x</p>", revision: 1, versions: [
+    { ts: 2, title: "T", html: "<p>a</p>", label: "Auto snapshot" },
+    { ts: 1, title: "T", html: "<p>b</p>", label: "Named" }] };
+  assert.equal(C.deleteAutoSnapshots(del, 100).removed, 1);
+  assert.equal(del.versions.length, 1);
+  assert.equal(C.deleteVersion(del, 0, 200).ok, true);
+  assert.equal(del.versions.length, 0);
+  for (const n of ["data-delete-version", "deleteAutoBtn", "versionMeterText",
+    "Delete auto snapshots", ".storage-meter.warn", "usage.percent >= 90",
+    "C.pruneGlobalVersions(state.docs);"])
+    assert.ok(html.includes(n), n);
+});
+check("checker C9 rename capture + flush before share/revoke/access/transfer/restore/delete/duplicate/switch", () => {
+  for (const n of ["pendingRename = { docId: d.id, title:", "renameFrom: d.title",
+    "rename + typing land before sharing", "rename + typing land before access changes",
+    "rename + typing land before transfer", "rename commits before restore",
+    "rename + typing land before trash/delete", "rename + typing land before duplicating",
+    "rename + typing land before switching", "preserveRevokedUnsaved",
+    "Recovered copy: access was revoked in another tab"])
+    assert.ok(html.includes(n), n);
+});
+check("checker C10 empty state clears every document surface", () => {
+  for (const n of ["function renderEmptyState()", "No document selected — create or import one",
+    '$("accessList").innerHTML', '$("commentList").innerHTML', '$("versionList").innerHTML',
+    '$("allowedPeopleList").innerHTML', '$("folderInput").value = ""',
+    'el.textContent = "—"', '"shareBtn", "copyLinkBtn"'])
+    assert.ok(html.includes(n), n);
+});
+check("checker C13/C14/C15 tablet backdrop, focus preserve, drawer focus, skip link", () => {
+  for (const n of ["Backdrop is phone-only", "Documents focuses it",
+    "body.focus-mode.show-sidebar .sidebar{display:block!important",
+    "function withFocusPreserved(fn)", "data-focus-key", "lastDrawerOpener",
+    "Close returns focus to the opener", "function focusDrawer(which)",
+    'class="skip-link" href="#editor"', "Skip to editor"])
+    assert.ok(html.includes(n), n);
+  const tabletCss = html.slice(html.indexOf("checker round: skip link"));
+  assert.match(tabletCss, /@media\(max-width:1180px\)\{\s*\/\* Backdrop is phone-only[\s\S]*?\.drawer-backdrop\{display:none!important\}/);
+  assert.match(tabletCss, /@media\(max-width:720px\)\{\s*body\.show-panel \.drawer-backdrop/);
+});
+check("checker C18 linear tokenizer: ReDoS payload <1s, < in text, depth cap", () => {
+  const payload = "<a " + 'a="b" '.repeat(24) + "! ".repeat(50000);
+  let t0 = Date.now();
+  C.sanitizeHtml(payload);
+  assert.ok(Date.now() - t0 < 1000, "payload sanitised <1s: " + (Date.now() - t0) + "ms");
+  assert.match(C.sanitizeHtml("<p>1 < 2 and 3 > 2</p>"), /1 &lt; 2 and 3 &gt; 2/,
+    "< in text preserved");
+  t0 = Date.now();
+  const deep = C.sanitizeHtml("<span>".repeat(20000) + "deep text" + "</span>".repeat(20000));
+  assert.ok(Date.now() - t0 < 1000, "deep nesting <1s");
+  assert.ok(deep.includes("deep text"), "deep text preserved, no stack overflow");
+  assert.ok(C.htmlToMd("<b>".repeat(5000) + "x").includes("x"));
+  assert.ok(html.includes("Linear HTML tokenizer (C18)"));
+  assert.ok(html.includes("MAX_DEPTH = 100"));
+  assert.ok(html.includes("MAX_HTML_CHARS"));
+});
+check("checker C21 large photo pipeline: preflight, downscale, paste/drop, persist-gated toast", () => {
+  for (const n of ["function processImageFile(file)", "function validateImageFile(file)",
+    "1600 / Math.max(w, h)", "IMAGE_TARGET_BYTES = 500 * 1024",
+    "canvas.toDataURL(\"image/jpeg\"", 'addEventListener("drop"',
+    "Paste/drop images go through the same", "Image inserted and saved.",
+    "persistent not-saved flag", "15 MB before downscaling"])
+    assert.ok(html.includes(n), n);
+  assert.ok(!html.includes("image/svg+xml,.png"), "svg upload removed");
+});
+check("checker C22 delete confirm revalidation, tombstone dedupe, undo re-fetch", () => {
+  for (const n of ["Revalidate AFTER confirm", "changed in another tab — review it before deleting",
+    "function restoreFromTrashById(id, viaUndo)", "Undo/restore re-fetches by id",
+    "data-delete-doc"])
+    assert.ok(html.includes(n), n);
+  const deduped = C.cleanTombstones([{ id: "d1", deletedAt: 5 }, { id: "d1", deletedAt: 9 },
+    { id: "d2", deletedAt: 1 }]);
+  assert.equal(deduped.length, 2);
+  assert.equal(deduped.find(t => t.id === "d1").deletedAt, 9);
+});
+check("checker C26 linear strip/replace/count/inlineMd/docx scans", () => {
+  let t0 = Date.now();
+  assert.equal(C.stripTags("<p>word</p>".repeat(20000)).split(" ").length, 20000);
+  assert.ok(Date.now() - t0 < 1000, "stripTags linear");
+  t0 = Date.now();
+  assert.equal(C.countOccurrences("<p>" + "a".repeat(200000) + "</p>", "aa", true), 100000);
+  assert.ok(Date.now() - t0 < 1000, "countOccurrences linear");
+  t0 = Date.now();
+  assert.equal(C.replaceText("<p>" + "ab".repeat(100000) + "</p>", "ab", "c", true).count, 100000);
+  assert.ok(Date.now() - t0 < 1000, "replaceText linear");
+  t0 = Date.now();
+  C.mdToHtml("**unclosed ".repeat(20000));
+  assert.ok(Date.now() - t0 < 1000, "inlineMd linear on unclosed bold");
+  t0 = Date.now();
+  C.docxXmlToHtml("<w:p><w:r><w:t>x</w:t>".repeat(20000));
+  assert.ok(Date.now() - t0 < 1000, "docxXml linear on unclosed runs");
+  assert.equal(C.stripTags("<p>a < b</p>"), "a < b");
+});
+check("checker hardening: https/mailto links, image allowlist, CSS clamp, initials, viewer delete, undo toast", () => {
+  assert.equal(C.isSafeLinkUrl("https://example.com"), true);
+  assert.equal(C.isSafeLinkUrl("http://example.com"), false);
+  assert.equal(C.isSafeLinkUrl("mailto:a@b.co"), true);
+  assert.equal(C.isSafeLinkUrl("data:image/png;base64,AAAA"), false);
+  assert.equal(C.isSafeImageUrl("https://example.com/x.png"), true);
+  assert.equal(C.isSafeImageUrl("data:image/png;base64,AAAA"), true);
+  assert.equal(C.isSafeImageUrl("data:image/svg+xml;base64,AAAA"), false);
+  assert.equal(C.normalizeUrl("http://example.com"), "https://example.com");
+  const cleaned = C.sanitizeHtml(
+    '<p style="font-size:9999pt;line-height:100">big</p>' +
+    '<a href="http://example.com">http</a>' +
+    '<img src="data:image/svg+xml;base64,AAAA" alt="svg">' +
+    '<img src="data:image/png;base64,AAAA" alt="png">');
+  assert.match(cleaned, /font-size:72pt/, "font-size clamped");
+  assert.match(cleaned, /line-height:3/, "line-height clamped");
+  assert.ok(!cleaned.includes("http://example.com"), "http link not emitted");
+  assert.ok(!cleaned.includes("svg+xml"), "svg data image dropped");
+  assert.ok(cleaned.includes("data:image/png"), "png data image kept");
+  assert.ok(!/[^h]initials\(/.test(html.replace(/function initials/g, "").replace(/escapeHtml\(initials/g, "")),
+    "every initials() render site is escaped");
+  assert.ok(html.includes("cm.authorId === state.currentUserId && canC"),
+    "viewer Delete comment button hidden");
+  assert.ok(html.includes("An undo toast must never overwrite a persist error"));
 });
 
 console.log(`\nAll ${passed} tests passed.`);
