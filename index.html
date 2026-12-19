@@ -275,7 +275,7 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
 .voice-on{background:#b42318!important;color:#fff!important}
 .print-header,.print-footer{display:none}
 [dir="rtl"] .sidebar,[dir="rtl"] .panel,[dir="rtl"] .topbar{text-align:right}
-[dir="rtl"] #editor{direction:ltr;text-align:left}
+/* editor follows interface direction (Urdu = RTL) */
 @media(max-width:1180px){
   .app{grid-template-columns:262px minmax(0,1fr)}
   .panel{display:block;position:fixed;top:0;right:0;bottom:0;width:min(360px,92vw);z-index:40;
@@ -504,6 +504,34 @@ select,input,textarea{max-width:100%}
   .dochead .btn{flex-basis:100%}
 }
 
+/* ===== 5-checker round: contrast, compact, RTL, print title ===== */
+body.light .mobile-nav{background:rgba(250,248,243,.97);border-top:1px solid rgba(120,88,0,.45)}
+body.light .mobile-nav button{background:#fffdf7;color:#131110;border:1px solid rgba(120,88,0,.55)}
+body.light .mobile-nav button[aria-expanded="true"]{background:#f0c94a;color:#131110}
+.tbtn.active{background:rgba(212,160,23,.38);color:inherit;box-shadow:inset 0 0 0 1px var(--gold-main)}
+body.light .tbtn.active{background:rgba(212,160,23,.45);color:#131110}
+[dir="rtl"] #editor{direction:rtl;text-align:right}
+[dir="rtl"] #editor [dir="ltr"]{direction:ltr;text-align:left}
+#docTitle{overflow-wrap:anywhere}
+@media(max-width:1180px){
+  .topbar{gap:8px;padding-inline:12px}
+  .logo .wordmark small{display:none}
+  .dochead{gap:6px}
+  .dochead .btn{flex:1 1 auto;padding:7px 8px;font-size:12.5px}
+  #docTitle{flex:1 1 100%;min-width:0}
+}
+@media(max-width:720px){
+  .dochead{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  #docTitle{grid-column:1/-1}
+  .dochead .btn{width:100%;padding:9px 6px}
+  .topbar .view-controls .btn{padding:8px 9px}
+}
+@media print{
+  #docTitle{display:block!important;width:100%!important;height:auto!important;
+    white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere;
+    font-size:20pt!important;line-height:1.25!important;border:0!important;
+    background:transparent!important;color:#000!important;padding:0 0 10pt!important}
+}
 /* ===== checker round: skip link, recovery, tablet/focus drawers ===== */
 .skip-link{position:fixed;top:-60px;left:12px;z-index:200;background:var(--grad);color:#100e0c;
   font-weight:800;padding:10px 16px;border-radius:0 0 12px 12px;transition:top .2s}
@@ -727,6 +755,9 @@ body.focus-mode .paper{max-width:980px}
       <label>Focus mode <button class="btn small" id="settingsFocusBtn" type="button">On / off</button></label>
       <label>Reading mode <button class="btn small" id="settingsReadingBtn" type="button">On / off</button></label>
       <label>Interface <button class="btn small" id="settingsLangBtn" type="button">English / اردو</button></label>
+      <label>Page colour <select id="settingsPageSel" aria-label="Page colour (settings)">
+        <option value="cream">Cream page</option><option value="white">White page</option>
+        <option value="gold">Gold page</option><option value="dark">Dark page</option></select></label>
       <p class="hint">Installable manifest is included. A service worker cannot be registered from this single file, so offline opening is <b>not</b> claimed; editing already-open documents works without a server and autosaves locally.</p>
     </div>
     <div class="trust" aria-label="Privacy and security">
@@ -828,6 +859,7 @@ body.focus-mode .paper{max-width:980px}
       <input type="text" id="findText" aria-label="Find text" placeholder="Find…"><input type="text" id="replaceText" aria-label="Replace with" placeholder="Replace with…">
       <label class="small"><input type="checkbox" id="findCase"> Match case</label>
       <span class="small" id="findCount"></span>
+      <button class="btn small" id="findNextBtn">Find next</button>
       <button class="btn small" id="replaceAllBtn">Replace all</button>
       <button class="btn small" id="findCloseBtn">Close</button>
     </div>
@@ -839,7 +871,7 @@ body.focus-mode .paper{max-width:980px}
         <button class="btn small danger" id="recoveryFreshBtn">Start fresh</button>
       </div>
     </div>
-    <div class="conflict-banner" id="conflictBanner" role="alert"></div><div class="paper"><div id="editor" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Document editor" tabindex="-1"></div></div>
+    <div class="conflict-banner" id="conflictBanner" role="alert"></div><div class="paper"><div id="editor" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Document editor" tabindex="0"></div></div>
   </main>
 
   <aside class="panel" id="sidePanel" aria-label="Sharing, comments and history">
@@ -873,7 +905,7 @@ body.focus-mode .paper{max-width:980px}
         <button class="btn teal" id="addPersonBtn">Add person</button>
       </div>
       <div id="allowedPeopleList"></div>
-      <div class="demo-note"><b>Honest note:</b> without a server this is link-based access, not account verification.
+      <div class="demo-note"><b>Honest note:</b> without a server this is link-based access, not account verification. In selected-people mode the opener claims a role by typing their listed <b>email or exact name</b> (name-only is weaker — anyone who knows the name can claim it). An “owner” role in this list is capped at <b>editor</b>. In anyone-with-the-link mode the link role applies to everyone and this list does not elevate anyone.
         The role and people list travel inside the link; anyone holding an old link keeps that copy, so treat links like keys.
         “Only selected people” links ask the opener to claim their listed email — it is a courtesy check, not proof of identity.</div>
       <h4>People with access</h4><div id="accessList"></div>
@@ -1013,6 +1045,23 @@ body.focus-mode .paper{max-width:980px}
       .replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); })
       .replace(/&amp;/gi, "&");
   }
+  /* Length-preserving case fold: Turkish İ/I/ı must not change string
+     length (İ.toLowerCase() is 2 code units and breaks match offsets). */
+  function foldCase(t) {
+    return String(t == null ? "" : t).replace(/[\u0130I\u0131A-Z\u00C0-\u00DE]/g, function (ch) {
+      if (ch === "\u0130") return "i";
+      if (ch === "I") return "i";
+      return ch.toLowerCase();
+    });
+  }
+  function claimHash(value) {
+    var v = foldCase(String(value || "").trim()), h1 = 0x811c9dc5, h2 = 0x01000193;
+    for (var i = 0; i < v.length; i++) {
+      h1 = Math.imul(h1 ^ v.charCodeAt(i), 0x01000193) >>> 0;
+      h2 = Math.imul(h2 + v.charCodeAt(i), 0x85ebca6b) >>> 0;
+    }
+    return "h" + h1.toString(36) + "-" + h2.toString(36);
+  }
   var BLOCK_TAGS = { p:1, div:1, h1:1, h2:1, h3:1, h4:1, h5:1, h6:1, li:1, ul:1, ol:1,
     blockquote:1, tr:1, table:1, section:1, article:1, pre:1, td:1, th:1, br:1, hr:1 };
   /* Linear tag scanner shared by stripTags/replace/count: walks the string
@@ -1067,12 +1116,20 @@ body.focus-mode .paper{max-width:980px}
   function roleOf(doc, userId) {
     if (!doc || !userId) return null;
     if (doc.ownerId === userId) return "owner";
+    /* Access mode actually governs: a private document grants nobody
+       access even if a stale/crafted shares map says otherwise. */
+    if (doc.accessMode === "private") return null;
     return (doc.shares && doc.shares[userId]) || null;
   }
   function canView(doc, userId) { return roleOf(doc, userId) !== null; }
-  function canEdit(doc, userId) { var r = roleOf(doc, userId); return r === "owner" || r === "editor"; }
-  function canComment(doc, userId) { var r = roleOf(doc, userId); return r === "owner" || r === "editor" || r === "commenter"; }
+  /* Trashed documents are read-only for EVERY mutating action; only
+     restore / permanent-delete (owner checks at call sites) may act. */
+  function canEdit(doc, userId) { if (!doc || doc.trashed) return false;
+    var r = roleOf(doc, userId); return r === "owner" || r === "editor"; }
+  function canComment(doc, userId) { if (!doc || doc.trashed) return false;
+    var r = roleOf(doc, userId); return r === "owner" || r === "editor" || r === "commenter"; }
   function canResolveComment(doc, userId, comment) {
+    if (!doc || doc.trashed) return false;
     var r = roleOf(doc, userId);
     if (r === "owner" || r === "editor") return true;
     return r === "commenter" && !!comment && comment.authorId === userId;
@@ -1095,23 +1152,25 @@ body.focus-mode .paper{max-width:980px}
   }
 
   function filterDocs(docs, userId, query, options) {
-    var q = String(query || "").trim().toLowerCase();
+    var q = foldCase(String(query || "").trim());
     options = options || {};
     return (docs || []).filter(function (d) {
       if (!canView(d, userId)) return false;
       if (options.trashOnly) { if (!d.trashed) return false; }
       else if (d.trashed && !options.includeTrash) return false;
       if (options.starredOnly && !(d.starredBy && d.starredBy[userId])) return false;
-      if (options.folder && String(d.folder || "") !== options.folder) return false;
-      if (options.tag && (d.tags || []).indexOf(options.tag) === -1) return false;
+      if (options.folder && foldCase(d.folder || "") !== foldCase(options.folder)) return false;
+      if (options.tag && !(d.tags || []).some(function (t) {
+        return foldCase(t) === foldCase(options.tag); })) return false;
       if (!q) return true;
-      var hay = [d.title, stripTags(d.html), d.folder || "", (d.tags || []).join(" "),
-        (d.tags || []).map(function (t) { return "#" + t; }).join(" ")].join(" ").toLowerCase();
+      var hay = foldCase([d.title, stripTags(d.html), d.folder || "", (d.tags || []).join(" "),
+        (d.tags || []).map(function (t) { return "#" + t; }).join(" ")].join(" "));
       return q.split(/\s+/).every(function (term) {
         return hay.indexOf(term) !== -1 || hay.indexOf(term.replace(/^#/, "")) !== -1; });
     });
   }
-  function canDuplicate(doc, userId) { var r = roleOf(doc, userId); return r === "owner" || r === "editor"; }
+  function canDuplicate(doc, userId) { if (!doc || doc.trashed) return false;
+    var r = roleOf(doc, userId); return r === "owner" || r === "editor"; }
   function duplicateDoc(doc, newId, now, actorId) {
     if (!doc) return null;
     if (actorId && !canDuplicate(doc, actorId)) return null;
@@ -1144,6 +1203,26 @@ body.focus-mode .paper{max-width:980px}
     if (t.length > 120) return { ok: false, error: "Title is too long (max 120 characters)." };
     return { ok: true, value: t };
   }
+  function uniqueTitle(title, docs, excludeId) {
+    var base = String(title || "Untitled document").slice(0, 120) || "Untitled document";
+    var taken = {};
+    (docs || []).forEach(function (d) {
+      if (d && d.id !== excludeId) taken[foldCase(d.title || "")] = 1; });
+    if (!taken[foldCase(base)]) return base;
+    for (var n = 2; n < 1000; n++) {
+      var suffix = " (" + n + ")";
+      var candidate = base.slice(0, 120 - suffix.length) + suffix;
+      if (!taken[foldCase(candidate)]) return candidate;
+    }
+    return base;
+  }
+  function fileSlug(title) {
+    /* Unicode-aware: Urdu/Arabic titles keep their letters instead of
+       collapsing to "document". */
+    var slug = String(title || "").replace(/[^\p{L}\p{N}\-_ ]+/gu, "")
+      .trim().replace(/\s+/g, "-").toLowerCase().slice(0, 80);
+    return slug || "document";
+  }
   function validateUpload(name, size) {
     var ext = String(name || "").split(".").pop().toLowerCase();
     if (ALLOWED_EXT.indexOf(ext) === -1)
@@ -1159,76 +1238,116 @@ body.focus-mode .paper{max-width:980px}
     var src = String(s || "").slice(0, MAX_HTML_CHARS);
     if (depth > MAX_DEPTH) return escapeHtml(src);
     var out = [], i = 0, n = src.length;
-    function findClose(from, delim) { return src.indexOf(delim, from); }
+    var lower = null, dead = {};
+    function findClose(from, delim) {
+      if (dead[delim]) return -1;
+      var at = src.indexOf(delim, from);
+      if (at === -1) dead[delim] = 1;
+      return at;
+    }
+    function urlEndAt(from) {
+      if (src.charAt(from) === "<") {
+        var gt = src.indexOf(">", from + 1);
+        if (gt === -1 || src.charAt(gt + 1) !== ")") return null;
+        return { url: src.slice(from + 1, gt).trim(), end: gt + 1 };
+      }
+      var paren = 0;
+      for (var j = from; j < n; j++) {
+        var c = src.charAt(j);
+        if (c === "(") paren++;
+        else if (c === ")") { if (paren === 0) return { url: src.slice(from, j).trim(), end: j }; paren--; }
+        else if (/\s/.test(c)) return null;
+      }
+      return null;
+    }
     while (i < n) {
       var ch = src.charAt(i);
-      /* Raw inline HTML from our own Markdown export (colour/font spans,
-         aligned paragraphs) is kept only through the allowlist sanitizer. */
       if (ch === "<" && /^<(span|p)[\s>]/i.test(src.slice(i, i + 6))) {
         var tag = src.slice(i + 1, i + 5).toLowerCase() === "span" ? "span" : "p";
         var closeTag = "</" + tag + ">";
-        var closeAt = src.toLowerCase().indexOf(closeTag, i);
-        var openEnd = src.indexOf(">", i);
-        if (closeAt !== -1 && openEnd !== -1 && openEnd < closeAt) {
-          var clean = sanitizeHtml(src.slice(i, closeAt + closeTag.length));
-          var gt = clean.indexOf(">"), lt2 = clean.lastIndexOf("<");
-          if (gt !== -1 && lt2 > gt)
-            clean = clean.slice(0, gt + 1) + inlineMd(clean.slice(gt + 1, lt2), depth + 1) + clean.slice(lt2);
-          out.push(clean); i = closeAt + closeTag.length; continue;
+        if (!dead[closeTag]) {
+          if (!lower) lower = src.toLowerCase();
+          var closeAt = lower.indexOf(closeTag, i);
+          if (closeAt === -1) dead[closeTag] = 1;
+          var openEnd = src.indexOf(">", i);
+          if (closeAt !== -1 && openEnd !== -1 && openEnd < closeAt) {
+            var clean = sanitizeHtml(src.slice(i, closeAt + closeTag.length));
+            var gt = clean.indexOf(">"), lt2 = clean.lastIndexOf("<");
+            if (gt !== -1 && lt2 > gt)
+              clean = clean.slice(0, gt + 1) + inlineMd(clean.slice(gt + 1, lt2), depth + 1) + clean.slice(lt2);
+            out.push(clean); i = closeAt + closeTag.length; continue;
+          }
         }
       }
       if (ch === "\\" && i + 1 < n && "\\`*_{}[]()#+-.!|>~".indexOf(src.charAt(i + 1)) !== -1) {
         out.push(escapeHtml(src.charAt(i + 1))); i += 2; continue;
       }
       if (ch === "`") {
-        var codeEnd = findClose(i + 1, "`");
-        if (codeEnd > i + 1) { out.push("<code>" + escapeHtml(src.slice(i + 1, codeEnd)) + "</code>"); i = codeEnd + 1; continue; }
+        var ticks = 1; while (src.charAt(i + ticks) === "`") ticks++;
+        var fence = src.slice(i, i + ticks);
+        var codeEnd = findClose(i + ticks, fence);
+        if (codeEnd > i + ticks) {
+          out.push("<code>" + escapeHtml(src.slice(i + ticks, codeEnd)) + "</code>");
+          i = codeEnd + ticks; continue;
+        }
       }
       if (ch === "!" && src.charAt(i + 1) === "[") {
-        var altEnd = src.indexOf("](", i + 2);
-        var urlEnd = altEnd === -1 ? -1 : src.indexOf(")", altEnd + 2);
-        if (altEnd !== -1 && urlEnd !== -1) {
-          var imgUrl = src.slice(altEnd + 2, urlEnd).trim();
-          if (isSafeImageUrl(imgUrl) && !/\s/.test(imgUrl)) {
-            out.push('<img src="' + escapeHtml(imgUrl) + '" alt="' + escapeHtml(src.slice(i + 2, altEnd)) + '">');
-            i = urlEnd + 1; continue;
-          }
+        var altEnd = findClose(i + 2, "](");
+        var imgPart = altEnd === -1 ? null : urlEndAt(altEnd + 2);
+        if (altEnd !== -1 && imgPart && isSafeImageUrl(imgPart.url)) {
+          out.push('<img src="' + escapeHtml(imgPart.url) + '" alt="' +
+            escapeHtml(src.slice(i + 2, altEnd)) + '">');
+          i = imgPart.end + 1; continue;
         }
       }
       if (ch === "[") {
-        var labelEnd = src.indexOf("](", i + 1);
-        var linkEnd = labelEnd === -1 ? -1 : src.indexOf(")", labelEnd + 2);
-        if (labelEnd > i + 1 && linkEnd !== -1) {
-          var linkUrl = src.slice(labelEnd + 2, linkEnd).trim();
-          if (isSafeLinkUrl(linkUrl) && !/\s/.test(linkUrl)) {
-            out.push('<a href="' + escapeHtml(linkUrl) + '">' +
-              inlineMd(src.slice(i + 1, labelEnd), depth + 1) + "</a>");
-            i = linkEnd + 1; continue;
-          }
+        var labelEnd = findClose(i + 1, "](");
+        var linkPart = labelEnd === -1 ? null : urlEndAt(labelEnd + 2);
+        if (labelEnd > i + 1 && linkPart && isSafeLinkUrl(linkPart.url)) {
+          out.push('<a href="' + escapeHtml(linkPart.url) + '">' +
+            inlineMd(src.slice(i + 1, labelEnd), depth + 1) + "</a>");
+          i = linkPart.end + 1; continue;
+        }
+      }
+      if (src.slice(i, i + 3) === "***") {
+        var triEnd = findClose(i + 3, "***");
+        if (triEnd > i + 3) {
+          out.push("<b><i>" + inlineMd(src.slice(i + 3, triEnd), depth + 1) + "</i></b>");
+          i = triEnd + 3; continue;
         }
       }
       if (src.slice(i, i + 2) === "**") {
         var boldEnd = findClose(i + 2, "**");
-        if (boldEnd > i + 2 && src.slice(i + 2, boldEnd).indexOf("*") === -1) {
-          out.push("<b>" + inlineMd(src.slice(i + 2, boldEnd), depth + 1) + "</b>"); i = boldEnd + 2; continue;
+        if (boldEnd > i + 2) {
+          out.push("<b>" + inlineMd(src.slice(i + 2, boldEnd), depth + 1) + "</b>");
+          i = boldEnd + 2; continue;
         }
       }
       if (src.slice(i, i + 2) === "~~") {
         var strikeEnd = findClose(i + 2, "~~");
-        if (strikeEnd > i + 2 && src.slice(i + 2, strikeEnd).indexOf("~") === -1) {
-          out.push("<s>" + inlineMd(src.slice(i + 2, strikeEnd), depth + 1) + "</s>"); i = strikeEnd + 2; continue;
+        if (strikeEnd > i + 2) {
+          out.push("<s>" + inlineMd(src.slice(i + 2, strikeEnd), depth + 1) + "</s>");
+          i = strikeEnd + 2; continue;
         }
       }
       if (src.slice(i, i + 2) === "__") {
         var uEnd = findClose(i + 2, "__");
-        if (uEnd > i + 2 && src.slice(i + 2, uEnd).indexOf("_") === -1) {
-          out.push("<u>" + inlineMd(src.slice(i + 2, uEnd), depth + 1) + "</u>"); i = uEnd + 2; continue;
+        if (uEnd > i + 2) {
+          out.push("<u>" + inlineMd(src.slice(i + 2, uEnd), depth + 1) + "</u>");
+          i = uEnd + 2; continue;
         }
       }
       if (ch === "*") {
-        var emEnd = findClose(i + 1, "*");
-        if (emEnd > i + 1) {
-          out.push("<i>" + inlineMd(src.slice(i + 1, emEnd), depth + 1) + "</i>"); i = emEnd + 1; continue;
+        var emEnd = i + 1, found = -1;
+        while (true) {
+          emEnd = src.indexOf("*", emEnd);
+          if (emEnd === -1) { dead["*"] = 1; break; }
+          if (src.charAt(emEnd + 1) !== "*" && src.charAt(emEnd - 1) !== "*") { found = emEnd; break; }
+          emEnd++;
+        }
+        if (found > i + 1) {
+          out.push("<i>" + inlineMd(src.slice(i + 1, found), depth + 1) + "</i>");
+          i = found + 1; continue;
         }
       }
       out.push(escapeHtml(ch)); i++;
@@ -1267,10 +1386,11 @@ body.focus-mode .paper{max-width:980px}
         var items = [];
         while (i < lines.length && (m = lines[i].match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/))) {
           items.push({ level: Math.min(3, Math.floor(m[1].length / 2) + 1),
-            ordered: /\d/.test(m[2]), text: m[3] }); i++;
+            ordered: /\d/.test(m[2]), start: parseInt(m[2], 10) || 1, text: m[3] }); i++;
         }
         function build(start, level) {
-          var ordered = items[start].ordered, html = ordered ? "<ol>" : "<ul>", j = start;
+          var ordered = items[start].ordered;
+          var html = ordered ? "<ol" + (items[start].start > 1 ? ' start="' + items[start].start + '"' : "") + ">" : "<ul>", j = start;
           while (j < items.length && items[j].level >= level) {
             if (items[j].level > level) break;
             html += "<li>" + inlineMd(items[j].text); j++;
@@ -1288,9 +1408,21 @@ body.focus-mode .paper{max-width:980px}
       if ((m = line.match(/^>\s?(.*)$/))) {
         var quote = [];
         while (i < lines.length && (m = lines[i].match(/^>\s?(.*)$/))) { quote.push(m[1]); i++; }
-        out.push("<blockquote>" + inlineMd(quote.join(" ")) + "</blockquote>"); continue;
+        var paras = [[]];
+        quote.forEach(function (q) {
+          if (!q.trim()) paras.push([]); else paras[paras.length - 1].push(q); });
+        var qHtml = paras.filter(function (g) { return g.length; })
+          .map(function (g) { return "<p>" + inlineMd(g.join(" ")) + "</p>"; }).join("");
+        out.push("<blockquote>" + (qHtml || "<p></p>") + "</blockquote>"); continue;
       }
-      out.push("<p>" + inlineMd(line) + "</p>"); i++;
+      var paraLines = [line.replace(/\s+$/, "")], hardBreak = /\s{2,}$/.test(line);
+      i++;
+      while (hardBreak && i < lines.length && lines[i].trim() &&
+             !/^(#{1,6}\s|>|```|\s*(?:[-*+]|\d+[.)])\s)/.test(lines[i])) {
+        hardBreak = /\s{2,}$/.test(lines[i]);
+        paraLines.push(lines[i].replace(/\s+$/, "")); i++;
+      }
+      out.push("<p>" + paraLines.map(inlineMd).join("<br>") + "</p>");
     }
     return out.join("\n") || "<p></p>";
   }
@@ -1305,7 +1437,8 @@ body.focus-mode .paper{max-width:980px}
   var DROP_TAGS = { script:1, style:1, iframe:1, object:1, embed:1, form:1, link:1, meta:1, base:1,
     title:1, head:1, noscript:1, svg:1, math:1, video:1, audio:1, source:1, input:1, button:1, textarea:1, select:1 };
   var ALLOWED_CSS = { color:1, "background-color":1, background:1, "font-family":1, "font-size":1,
-    "font-weight":1, "font-style":1, "text-align":1, "line-height":1, "text-decoration":1, direction:1 };
+    "font-weight":1, "font-style":1, "text-align":1, "line-height":1, "text-decoration":1, direction:1,
+    "margin-left":1, "text-indent":1 };
   function clampCssSize(prop, val) {
     /* font-size / line-height are clamped so imported CSS cannot blow up
        the page (9999pt text, 100x line height) — hardening. */
@@ -1340,6 +1473,12 @@ body.focus-mode .paper{max-width:980px}
         if (!val) return "";
       }
       if (prop === "background" && !/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|[a-z]+)$/i.test(val)) return "";
+      if (prop === "margin-left" || prop === "text-indent") {
+        var mm = /^(-?[\d.]+)(px|pt|em|rem)?$/.exec(val.toLowerCase());
+        if (!mm) return "";
+        var mv = Math.max(0, Math.min(prop === "margin-left" ? 240 : 120, parseFloat(mm[1]) || 0));
+        val = mv + (mm[2] || "px");
+      }
       return prop + ":" + val;
     }).filter(Boolean).join(";");
   }
@@ -1387,6 +1526,8 @@ body.focus-mode .paper{max-width:980px}
       if (/^#[0-9a-f]{3,8}$/i.test(attrs.color || "")) out += ' color="' + attrs.color + '"';
       if (attrs.face) out += ' face="' + escapeHtml(String(attrs.face).slice(0, 80)) + '"';
     }
+    if (node.tag === "ol" && /^\d{1,6}$/.test(attrs.start || "") && +attrs.start > 1)
+      out += ' start="' + attrs.start + '"';
     if (node.tag === "td" || node.tag === "th") {
       ["colspan", "rowspan"].forEach(function (a) {
         if (/^[1-9]\d?$/.test(attrs[a] || "")) out += " " + a + '="' + attrs[a] + '"';
@@ -1394,6 +1535,11 @@ body.focus-mode .paper{max-width:980px}
     }
     if (node.tag === "br" || node.tag === "hr") return "<" + node.tag + out + ">";
     return "<" + node.tag + out + ">" + inner + "</" + node.tag + ">";
+  }
+  function sanitizeHtmlDetailed(html) {
+    var raw = String(html || "");
+    return { html: sanitizeHtml(raw), truncated: raw.length > MAX_HTML_CHARS,
+      originalLength: raw.length, limit: MAX_HTML_CHARS };
   }
   function sanitizeHtml(html) {
     var source = String(html || "").slice(0, MAX_HTML_CHARS);
@@ -1466,7 +1612,10 @@ body.focus-mode .paper{max-width:980px}
   function parseHtml(html) {
     var src = String(html || "").slice(0, MAX_HTML_CHARS);
     var root = { tag: "#root", attrs: {}, children: [] }, stack = [root];
-    var VOID = { br: 1, img: 1, hr: 1, input: 1, meta: 1, link: 1 };
+    /* ALL HTML void elements: a non-void <source>/<base>/<embed> would
+       swallow every following sibling into a dropped subtree. */
+    var VOID = { br: 1, img: 1, hr: 1, input: 1, meta: 1, link: 1, base: 1,
+      embed: 1, source: 1, track: 1, wbr: 1, col: 1, area: 1, param: 1 };
     var i = 0, n = src.length;
     function pushText(text) {
       if (text) stack[stack.length - 1].children.push({ tag: "#text", text: decodeEntities(text) });
@@ -1556,22 +1705,29 @@ body.focus-mode .paper{max-width:980px}
     var css = styleOf(node);
     var color = cssVal(css, "color"), bg = cssVal(css, "background-color") || cssVal(css, "background");
     var fam = cssVal(css, "font-family"), size = cssVal(css, "font-size");
-    if (node.tag === "br") return "\n";
+    if (node.tag === "br") return "  \n";
     if (node.tag === "img") {
       var src = node.attrs.src || "";
       if (/^data:/i.test(src)) return "![image: embedded image omitted from Markdown — see .doc/PDF export]";
-      return "![" + escMdText(node.attrs.alt || "image") + "](" + src + ")";
+      var safeSrc = /[()\s]/.test(src) ? "<" + src.replace(/>/g, "%3E") + ">" : src;
+      return "![" + escMdText(node.attrs.alt || "image") + "](" + safeSrc + ")";
     }
     if (node.tag === "a") {
       var href = node.attrs.href || "";
       var label = inner.trim() || href;
-      return href && href !== "#" ? "[" + label + "](" + href + ")" : label;
+      if (!href || href === "#") return label;
+      var safeHref = /[()\s]/.test(href) ? "<" + href.replace(/>/g, "%3E") + ">" : href;
+      return "[" + label + "](" + safeHref + ")";
     }
     if (node.tag === "b" || node.tag === "strong") inner = inner.trim() ? "**" + inner + "**" : inner;
     else if (node.tag === "i" || node.tag === "em") inner = inner.trim() ? "*" + inner + "*" : inner;
     else if (node.tag === "u") inner = inner.trim() ? "__" + inner + "__" : inner;
     else if (node.tag === "s" || node.tag === "strike" || node.tag === "del") inner = inner.trim() ? "~~" + inner + "~~" : inner;
-    else if (node.tag === "code") inner = "`" + inner + "`";
+    else if (node.tag === "code") {
+      var rawCode = textOfNode(node);
+      var fence = rawCode.indexOf("`") === -1 ? "`" : "``";
+      inner = fence + rawCode + fence;
+    }
     else if (node.tag === "mark") bg = bg || "#fff3a3";
     if ((color || bg || fam || size) && inner.trim()) {
       var st = [];
@@ -1601,6 +1757,10 @@ body.focus-mode .paper{max-width:980px}
       } else if (/^h[1-6]$/.test(t)) {
         var lvl = Math.min(6, +t[1]);
         out.push(new Array(lvl + 1).join("#") + " " + inlineNodeMd(ch).trim());
+      } else if ((t === "div" || t === "section" || t === "article") &&
+          (ch.children || []).some(function (c) {
+            return /^(p|div|h[1-6]|ul|ol|blockquote|table|pre|section|article)$/.test(c.tag); })) {
+        blockMd(ch, depth).forEach(function (b) { out.push(b); });
       } else if (t === "p" || t === "div" || t === "section" || t === "article") {
         var txt = (ch.children || []).map(inlineNodeMd).join("").trim();
         if (!txt) return;
@@ -1616,7 +1776,8 @@ body.focus-mode .paper{max-width:980px}
         (ch.children || []).forEach(function (li) {
           if (li.tag !== "li") return;
           n++;
-          var marker = t === "ol" ? n + ". " : "- ";
+          var startAt = t === "ol" ? (parseInt((ch.attrs && ch.attrs.start) || "1", 10) || 1) : 1;
+          var marker = t === "ol" ? (startAt + n - 1) + ". " : "- ";
           var nested = (li.children || []).filter(function (c) { return c.tag === "ul" || c.tag === "ol"; });
           var own = { tag: "li", attrs: {}, children: (li.children || []).filter(function (c) { return c.tag !== "ul" && c.tag !== "ol"; }) };
           var txt = inlineNodeMd(own).trim().replace(/^([#\-+>])/, "\\$1")
@@ -1646,7 +1807,13 @@ body.focus-mode .paper{max-width:980px}
           grid.slice(1).forEach(function (r) { lines.push("| " + r.join(" | ") + " |"); });
           out.push(lines.join("\n"));
         }
-      } else if (t === "pre") out.push("```\n" + stripTags(inlineNodeMd(ch)) + "\n```");
+      } else if (t === "pre") {
+        var codeText = textOfNode(ch).replace(/\n$/, "");
+        var longest = (codeText.match(/`+/g) || []).reduce(function (a, r) {
+          return Math.max(a, r.length); }, 2);
+        var fence2 = new Array(longest + 2).join("`");
+        out.push(fence2 + "\n" + codeText + "\n" + fence2);
+      }
       else if (t === "hr") out.push("---");
       else if (t === "img") out.push(inlineNodeMd(ch));
       else {
@@ -1663,14 +1830,19 @@ body.focus-mode .paper{max-width:980px}
     return md + "\n";
   }
   function shareDoc(doc, actorId, targetId, role, now) {
+    if (doc && doc.trashed) return { ok: false, error: "Trashed documents are read-only — restore it before sharing." };
     if (!canShare(doc, actorId)) return { ok: false, error: "Only the owner can share this document." };
     if (targetId === doc.ownerId) return { ok: false, error: "The owner already has full access." };
     if (["viewer", "commenter", "editor"].indexOf(role) === -1) return { ok: false, error: "Role must be viewer, commenter or editor." };
     doc.shares = doc.shares || {}; doc.shares[targetId] = role;
+    /* Private invariant: sharing a private doc moves it to people mode,
+       so "private" always means nobody else has access. */
+    if (!doc.accessMode || doc.accessMode === "private") doc.accessMode = "people";
     bumpDoc(doc, now);
     return { ok: true };
   }
   function revokeShare(doc, actorId, targetId, now) {
+    if (doc && doc.trashed) return { ok: false, error: "Trashed documents are read-only — restore it before changing access." };
     if (!canShare(doc, actorId)) return { ok: false, error: "Only the owner can revoke access." };
     if (!doc.shares || !doc.shares[targetId]) return { ok: false, error: "That user has no access to revoke." };
     delete doc.shares[targetId];
@@ -1743,6 +1915,7 @@ body.focus-mode .paper{max-width:980px}
     return { pruned: pruned, bytes: bytes, budget: byteBudget, overBudget: bytes > byteBudget };
   }
   function deleteVersion(doc, index, now) {
+    if (doc && doc.trashed) return { ok: false, error: "Trashed documents are read-only — restore from trash first." };
     if (!doc || !doc.versions || !doc.versions[index])
       return { ok: false, error: "Version not found." };
     var removed = doc.versions.splice(index, 1)[0];
@@ -1751,6 +1924,7 @@ body.focus-mode .paper{max-width:980px}
   }
   function deleteAutoSnapshots(doc, now) {
     if (!doc) return { ok: false, error: "Document not found." };
+    if (doc.trashed) return { ok: false, error: "Trashed documents are read-only — restore from trash first." };
     var before = (doc.versions || []).length;
     doc.versions = (doc.versions || []).filter(function (v) {
       return !/^Auto snapshot/.test(v.label || ""); });
@@ -1758,16 +1932,33 @@ body.focus-mode .paper{max-width:980px}
     if (removed) bumpDoc(doc, now);
     return { ok: true, removed: removed };
   }
+  var PROTECTED_VERSION_CAP = 15;
   function snapshot(doc, now, label) {
+    if (doc && doc.trashed && !/^(Before restore|Recovered)/.test(label || ""))
+      return null; /* trashed = read-only, no new snapshots */
     doc.versions = doc.versions || [];
     doc.versions.unshift({ ts: now, title: doc.title, html: doc.html, label: label || "Manual snapshot", authorId: doc._snapshotAuthor || null });
     var prune = pruneVersionsDetailed(doc, 30);
-    doc._pruneWarning = (prune.overCap || prune.overBudget)
+    /* Hard cap on protected versions too: beyond 15, the OLDEST protected
+       version is pruned with a warning instead of growing without bound. */
+    var protectedIdx = [];
+    doc.versions.forEach(function (v, idx) { if (versionTier(v) === 2) protectedIdx.push(idx); });
+    var cappedProtected = 0;
+    while (protectedIdx.length > PROTECTED_VERSION_CAP) {
+      doc.versions.splice(protectedIdx.pop(), 1); cappedProtected++;
+      protectedIdx = [];
+      doc.versions.forEach(function (v, idx) { if (versionTier(v) === 2) protectedIdx.push(idx); });
+    }
+    if (cappedProtected) doc._pruneWarning =
+      "Protected version history hit its cap (" + PROTECTED_VERSION_CAP +
+      "): the oldest protected version(s) were pruned. Export a backup to keep them.";
+    if (!cappedProtected) doc._pruneWarning = (prune.overCap || prune.overBudget)
       ? "Version history is over its size budget, but the remaining versions are protected (Before restore / Recovered copies) and were kept. Delete versions manually to free space."
       : null;
     return doc.versions[0];
   }
   function restoreVersion(doc, index, now) {
+    if (doc && doc.trashed) return { ok: false, error: "Trashed documents are read-only — restore from trash first." };
     if (!doc.versions || !doc.versions[index]) return { ok: false, error: "Version not found." };
     /* Capture BEFORE snapshotting: at the 30 cap the pre-restore snapshot
        would otherwise prune the oldest version — the restore target. */
@@ -1793,29 +1984,80 @@ body.focus-mode .paper{max-width:980px}
   /* Linear literal find/replace over text nodes only (C26): tags are never
      touched, entities are decoded before matching and re-escaped after, so
      "&" matches visible text and can never corrupt "&amp;". */
-  function scanTextReplace(html, find, replace, matchCase, build) {
+  function scanTextReplace(html, find, replace, matchCase, build, occurrence) {
+    /* Cross-run matching: visible text is concatenated across inline tags
+       (bold/colour spans split words), block tags are barriers. The
+       replacement lands in the first matched text node, keeping its
+       formatting; matched characters are removed from later nodes.
+       Case folding is length-preserving (Turkish-safe). */
     var needle = String(find || "");
     if (!needle) return { html: html, count: 0 };
     var replacement = decodeEntities(String(replace == null ? "" : replace));
-    var needleCmp = matchCase ? needle : needle.toLowerCase();
-    var count = 0, out = [];
-    splitHtmlParts(html).forEach(function (part) {
-      if (part.tag) { if (build) out.push(part.text); return; }
-      var visible = decodeEntities(part.text);
-      var hay = matchCase ? visible : visible.toLowerCase();
-      var pieces = [], pos = 0, at;
-      while ((at = hay.indexOf(needleCmp, pos)) !== -1) {
-        count++;
-        if (build) { pieces.push(visible.slice(pos, at)); pieces.push(replacement); }
-        pos = at + needle.length;
-        if (needle.length === 0) break;
-      }
-      if (build) {
-        pieces.push(visible.slice(pos));
-        out.push(escapeHtml(pieces.join("")));
-      }
+    var needleCmp = matchCase ? needle : foldCase(needle);
+    var parts = splitHtmlParts(html);
+    /* segments of consecutive text/inline parts between block barriers */
+    var segments = [[]];
+    parts.forEach(function (part, idx) {
+      if (part.tag && BLOCK_TAGS[tagNameOf(part.text)]) segments.push([]);
+      else if (!part.tag) segments[segments.length - 1].push(idx);
     });
-    return { html: build ? out.join("") : html, count: count };
+    var edits = {}; /* partIdx -> new visible text */
+    var count = 0, seen = 0;
+    segments.forEach(function (seg) {
+      if (!seg.length) return;
+      var texts = seg.map(function (idx) { return decodeEntities(parts[idx].text); });
+      var joined = texts.join("");
+      var hay = matchCase ? joined : foldCase(joined);
+      var matches = [], pos = 0, at;
+      while ((at = hay.indexOf(needleCmp, pos)) !== -1) {
+        matches.push(at); pos = at + needle.length;
+      }
+      if (!matches.length) return;
+      var starts = [], acc = 0;
+      texts.forEach(function (t) { starts.push(acc); acc += t.length; });
+      var chosen = matches.filter(function () {
+        seen++; return occurrence == null || seen === occurrence + 1;
+      });
+      count += occurrence == null ? matches.length : chosen.length;
+      if (!build || !chosen.length) return;
+      /* One linear pass per node: collect cuts, build each node once
+         (slicing per match would be quadratic on dense matches). */
+      var cuts = seg.map(function () { return []; });
+      chosen.forEach(function (mStart) {
+        var mEnd = mStart + needle.length, inserted = false;
+        for (var k = 0; k < seg.length; k++) {
+          var tStart = starts[k], tEnd = tStart + texts[k].length;
+          if (tEnd <= mStart || tStart >= mEnd) continue;
+          var insertHere = !inserted && tStart <= mStart;
+          cuts[k].push({ from: Math.max(0, mStart - tStart),
+            to: Math.min(texts[k].length, mEnd - tStart),
+            insert: insertHere ? replacement : "" });
+          if (insertHere) inserted = true;
+        }
+        if (!inserted)
+          for (var k2 = 0; k2 < seg.length; k2++)
+            if (starts[k2] === mStart) {
+              cuts[k2].push({ from: 0, to: 0, insert: replacement }); break;
+            }
+      });
+      seg.forEach(function (idx, k) {
+        if (!cuts[k].length) return;
+        var pieces = [], pos2 = 0;
+        cuts[k].sort(function (a, b) { return a.from - b.from; }).forEach(function (cut) {
+          if (cut.from > pos2) pieces.push(texts[k].slice(pos2, cut.from));
+          if (cut.insert) pieces.push(cut.insert);
+          pos2 = Math.max(pos2, cut.to);
+        });
+        pieces.push(texts[k].slice(pos2));
+        edits[idx] = pieces.join("");
+      });
+    });
+    if (!build) return { html: html, count: count };
+    var out = parts.map(function (part, idx) {
+      if (part.tag) return part.text;
+      return escapeHtml(edits[idx] != null ? edits[idx] : decodeEntities(part.text));
+    });
+    return { html: out.join(""), count: count };
   }
   function replaceText(html, find, replace, matchCase) {
     return scanTextReplace(html, find, replace, matchCase, true);
@@ -1836,16 +2078,23 @@ body.focus-mode .paper{max-width:980px}
     return decodeURIComponent(bytes);
   }
   function encodeSharePayload(doc, ownerName, role) {
+    /* Private documents never produce a share payload. */
+    if (doc && doc.accessMode === "private") return null;
     return b64urlEncode(JSON.stringify({
       v: 1, title: doc.title, html: sanitizeHtml(doc.html),
       ownerName: ownerName || "Document owner",
       role: ["editor", "commenter"].indexOf(role) !== -1 ? role : "viewer", sharedAt: Date.now(),
       accessMode: ["private", "people", "link"].indexOf(doc.accessMode) !== -1 ? doc.accessMode : "link",
       linkRole: ["editor", "commenter"].indexOf(doc.linkRole) !== -1 ? doc.linkRole : "viewer",
-      allowedPeople: (doc.allowedPeople || []).slice(0, 50).map(function (person) {
-        return { name: String(person.name || "").slice(0, 80), email: String(person.email || "").slice(0, 120),
-          role: ["owner", "editor", "commenter"].indexOf(person.role) !== -1 ? person.role : "viewer" };
-      }),
+      /* People mode carries only claim HASHES (name/email never travel in
+         plain text inside the link); link mode carries no people list. */
+      allowedPeople: doc.accessMode === "people"
+        ? (doc.allowedPeople || []).slice(0, 50).map(function (person) {
+            return { claimHash: person.claimHash || claimHash(person.email || person.name || ""),
+              nameHash: person.name ? claimHash(person.name) : "",
+              role: ["editor", "commenter"].indexOf(person.role) !== -1 ? person.role : "viewer" };
+          })
+        : [],
       folder: String(doc.folder || "").slice(0, 40),
       tags: (doc.tags || []).slice(0, 12).map(function (t) { return String(t).slice(0, 40); }),
       comments: (doc.comments || []).slice(0, 50).map(function (c) {
@@ -1862,7 +2111,8 @@ body.focus-mode .paper{max-width:980px}
         return { authorId: safeId(x.authorId) ? x.authorId : "",
           authorName: String(x.authorName || x.authorId || "Suggester").slice(0, 80),
           original: String(x.original || "").slice(0, 1000), proposed: String(x.proposed || "").slice(0, 2000),
-          ts: x.ts || Date.now(), status: ["pending", "accepted", "rejected"].indexOf(x.status) !== -1 ? x.status : "pending" };
+          occurrence: Math.max(0, x.occurrence | 0),
+          ts: x.ts || Date.now(), status: ["pending", "accepted", "rejected", "withdrawn"].indexOf(x.status) !== -1 ? x.status : "pending" };
       })
     }));
   }
@@ -1878,10 +2128,14 @@ body.focus-mode .paper{max-width:980px}
       data.accessMode = ["private", "people", "link"].indexOf(data.accessMode) !== -1 ? data.accessMode : "link";
       data.linkRole = ["editor", "commenter"].indexOf(data.linkRole) !== -1 ? data.linkRole : "viewer";
       data.allowedPeople = Array.isArray(data.allowedPeople) ? data.allowedPeople.slice(0, 50).map(function (person) {
-        return { name: String((person && person.name) || "").slice(0, 80),
-          email: String((person && person.email) || "").toLowerCase().slice(0, 120),
-          role: ["owner", "editor", "commenter"].indexOf(person && person.role) !== -1 ? person.role : "viewer" };
-      }).filter(function (person) { return person.name || person.email; }) : [];
+        person = person || {};
+        return { name: String(person.name || "").slice(0, 80),
+          email: String(person.email || "").toLowerCase().slice(0, 120),
+          claimHash: /^[a-z0-9-]{4,40}$/.test(person.claimHash || "") ? person.claimHash : "",
+          nameHash: /^[a-z0-9-]{4,40}$/.test(person.nameHash || "") ? person.nameHash : "",
+          role: ["editor", "commenter"].indexOf(person.role) !== -1 ? person.role : "viewer" };
+      }).filter(function (person) {
+        return person.name || person.email || person.claimHash; }) : [];
       data.folder = String(data.folder || "").slice(0, 40);
       data.tags = Array.isArray(data.tags) ? data.tags.slice(0, 12).map(function (t) { return String(t).slice(0, 40); }) : [];
       data.comments = Array.isArray(data.comments) ? data.comments.slice(0, 50).map(function (c) {
@@ -1899,7 +2153,8 @@ body.focus-mode .paper{max-width:980px}
         return { authorId: safeId(x && x.authorId) ? x.authorId : "",
           authorName: String((x && x.authorName) || "Suggester").slice(0, 80),
           original: String((x && x.original) || "").slice(0, 1000), proposed: String((x && x.proposed) || "").slice(0, 2000),
-          ts: (x && x.ts) || Date.now(), status: ["pending", "accepted", "rejected"].indexOf(x && x.status) !== -1 ? x.status : "pending" };
+          occurrence: Math.max(0, (x && x.occurrence) | 0),
+          ts: (x && x.ts) || Date.now(), status: ["pending", "accepted", "rejected", "withdrawn"].indexOf(x && x.status) !== -1 ? x.status : "pending" };
       }).filter(function (x) { return x.original && x.proposed; }) : [];
       return { ok: true, data: data };
     } catch (e) { return { ok: false, error: "This share link could not be read." }; }
@@ -2065,28 +2320,32 @@ body.focus-mode .paper{max-width:980px}
     return { added: added, removed: removed, unchanged: after.length - added.length,
       reordered: reordered };
   }
-  function replaceFirstText(html, find, replace) {
+  function replaceFirstText(html, find, replace, occurrence) {
     if (!find) return { html: html, count: 0 };
-    var done = false, out = [];
-    splitHtmlParts(html).forEach(function (part) {
-      if (done || part.tag) { out.push(part.text); return; }
-      var visible = decodeEntities(part.text);
-      var i = visible.indexOf(find);
-      if (i === -1) { out.push(part.text); return; }
-      done = true;
-      out.push(escapeHtml(visible.slice(0, i) + String(replace == null ? "" : replace) +
-        visible.slice(i + find.length)));
-    });
-    return { html: out.join(""), count: done ? 1 : 0 };
+    return scanTextReplace(html, find, replace, true, true,
+      occurrence == null ? 0 : occurrence);
   }
-  function createSuggestion(doc, authorId, original, proposed, now, id) {
+  function occurrenceOf(html, find, occurrence) {
+    return scanTextReplace(html, find, find, true, false).count > (occurrence || 0);
+  }
+  function createSuggestion(doc, authorId, original, proposed, now, id, occurrence) {
     if (!canComment(doc, authorId)) return { ok: false, error: "You need commenter access or higher to suggest changes." };
     original = String(original || "").trim(); proposed = String(proposed || "").trim();
     if (!original || !proposed) return { ok: false, error: "Select original text and write the proposed replacement." };
     if (original === proposed) return { ok: false, error: "The suggestion is identical to the original." };
+    /* No silent truncation: over-limit selections are rejected loudly. */
+    if (original.length > 1000)
+      return { ok: false, error: "Selected text is too long for a suggestion (max 1000 characters, you selected " + original.length + "). Select a shorter passage." };
+    if (proposed.length > 2000)
+      return { ok: false, error: "Proposed replacement is too long (max 2000 characters)." };
+    var occ = Math.max(0, occurrence | 0);
+    if (doc.html && !occurrenceOf(doc.html, original, occ))
+      return { ok: false, error: "That selected text was not found in the document — it may have changed. Select it again." };
     doc.suggestions = doc.suggestions || [];
-    var s = { id: id || ("s" + (now || Date.now())), authorId: authorId, original: original.slice(0, 1000),
-      proposed: proposed.slice(0, 2000), ts: now || Date.now(), status: "pending" };
+    if (doc.suggestions.filter(function (x) { return x.status === "pending"; }).length >= 100)
+      return { ok: false, error: "This document already has 100 pending suggestions — resolve some first." };
+    var s = { id: id || ("s" + (now || Date.now())), authorId: authorId, original: original,
+      proposed: proposed, occurrence: occ, ts: now || Date.now(), status: "pending" };
     doc.suggestions.unshift(s);
     bumpDoc(doc, now);
     return { ok: true, suggestion: s };
@@ -2096,11 +2355,20 @@ body.focus-mode .paper{max-width:980px}
     var s = (doc.suggestions || []).filter(function (x) { return x.id === suggestionId; })[0];
     if (!s || s.status !== "pending") return { ok: false, error: "Pending suggestion not found." };
     if (accept) {
-      var res = replaceFirstText(doc.html, s.original, s.proposed);
+      var res = replaceFirstText(doc.html, s.original, s.proposed, s.occurrence || 0);
       if (!res.count) return { ok: false, error: "Original text was not found — it may already have changed." };
       doc.html = res.html;
     }
     s.status = accept ? "accepted" : "rejected"; s.decidedBy = actorId; s.decidedAt = now || Date.now();
+    bumpDoc(doc, now);
+    return { ok: true, suggestion: s };
+  }
+  function withdrawSuggestion(doc, actorId, suggestionId, now) {
+    if (!doc || doc.trashed) return { ok: false, error: "Trashed documents are read-only." };
+    var s = (doc.suggestions || []).filter(function (x) { return x.id === suggestionId; })[0];
+    if (!s || s.status !== "pending") return { ok: false, error: "Pending suggestion not found." };
+    if (s.authorId !== actorId) return { ok: false, error: "Only the suggestion author can withdraw it." };
+    s.status = "withdrawn"; s.decidedBy = actorId; s.decidedAt = now || Date.now();
     bumpDoc(doc, now);
     return { ok: true, suggestion: s };
   }
@@ -2118,9 +2386,28 @@ body.focus-mode .paper{max-width:980px}
     (Array.isArray(list) ? list : []).forEach(function (t) {
       if (!t || !safeId(t.id)) return;
       var at = +t.deletedAt || 0;
-      if (!byId[t.id] || at > byId[t.id]) byId[t.id] = at;
+      if (!byId[t.id] || at > byId[t.id].deletedAt)
+        byId[t.id] = { id: id0(t), deletedAt: at,
+          ownerId: safeId(t.ownerId) ? t.ownerId : null };
+      function id0(x) { return x.id; }
     });
-    return Object.keys(byId).map(function (id) { return { id: id, deletedAt: byId[id] }; });
+    return Object.keys(byId).map(function (id) {
+      var t = byId[id];
+      return t.ownerId ? t : { id: t.id, deletedAt: t.deletedAt };
+    });
+  }
+  function applyTombstones(docs, tombstones, trusted) {
+    /* A tombstone deletes only a document owned by the tombstone's owner.
+       Legacy ownerless tombstones apply only from trusted same-browser
+       sources, never from a peer/file (delete authorization). */
+    var deleted = [], blocked = [];
+    var kept = (docs || []).filter(function (d) {
+      var t = (tombstones || []).filter(function (x) { return x.id === d.id; })[0];
+      if (!t || (d.updated || 0) > (t.deletedAt || 0)) return true;
+      if (t.ownerId ? t.ownerId === d.ownerId : trusted) { deleted.push(d.id); return false; }
+      blocked.push(d.id); return true;
+    });
+    return { docs: kept, deleted: deleted, blocked: blocked };
   }
   function cleanSyncDoc(d) {
     /* Whitelist rebuild: sync/backup metadata (ids, owner, status, share
@@ -2154,6 +2441,11 @@ body.focus-mode .paper{max-width:980px}
         }).filter(Boolean) };
     }
     var updated = +d.updated || 0;
+    var accessMode = ["private", "people", "link"].indexOf(d.accessMode) !== -1
+      ? d.accessMode
+      : (Object.keys(shares).length || (Array.isArray(d.allowedPeople) && d.allowedPeople.length)
+          ? "people" : "private");
+    if (accessMode === "private") shares = {}; /* private invariant */
     return {
       id: d.id, ownerId: d.ownerId,
       title: d.title.slice(0, 120) || "Untitled document",
@@ -2166,13 +2458,17 @@ body.focus-mode .paper{max-width:980px}
       tags: (Array.isArray(d.tags) ? d.tags : []).slice(0, 12)
         .map(function (t) { return String(t).slice(0, 40); }).filter(Boolean),
       starredBy: starredBy,
-      accessMode: ["private", "people", "link"].indexOf(d.accessMode) !== -1 ? d.accessMode : "private",
+      accessMode: accessMode,
       linkRole: ["editor", "commenter"].indexOf(d.linkRole) !== -1 ? d.linkRole : "viewer",
-      allowedPeople: (Array.isArray(d.allowedPeople) ? d.allowedPeople : []).slice(0, 50).map(function (person) {
-        return { name: String((person && person.name) || "").slice(0, 80),
-          email: String((person && person.email) || "").toLowerCase().slice(0, 120),
-          role: ["owner", "editor", "commenter"].indexOf(person && person.role) !== -1 ? person.role : "viewer" };
-      }).filter(function (person) { return person.name || person.email; }),
+      allowedPeople: accessMode === "private" ? []
+        : (Array.isArray(d.allowedPeople) ? d.allowedPeople : []).slice(0, 50).map(function (person) {
+        person = person || {};
+        return { name: String(person.name || "").slice(0, 80),
+          email: String(person.email || "").toLowerCase().slice(0, 120),
+          claimHash: /^[a-z0-9-]{4,40}$/.test(person.claimHash || "") ? person.claimHash : "",
+          nameHash: /^[a-z0-9-]{4,40}$/.test(person.nameHash || "") ? person.nameHash : "",
+          role: ["editor", "commenter"].indexOf(person.role) !== -1 ? person.role : "viewer" };
+      }).filter(function (person) { return person.name || person.email || person.claimHash; }),
       comments: (Array.isArray(d.comments) ? d.comments : []).slice(0, 200).map(cleanComment).filter(Boolean),
       suggestions: (Array.isArray(d.suggestions) ? d.suggestions : []).slice(0, 100).map(function (x) {
         if (!x || typeof x.original !== "string" || typeof x.proposed !== "string") return null;
@@ -2180,8 +2476,9 @@ body.focus-mode .paper{max-width:980px}
           authorId: safeId(x.authorId) ? x.authorId : "",
           authorName: String(x.authorName || "").slice(0, 80),
           original: x.original.slice(0, 1000), proposed: x.proposed.slice(0, 2000),
+          occurrence: Math.max(0, x.occurrence | 0),
           ts: +x.ts || 0,
-          status: ["pending", "accepted", "rejected"].indexOf(x.status) !== -1 ? x.status : "pending" };
+          status: ["pending", "accepted", "rejected", "withdrawn"].indexOf(x.status) !== -1 ? x.status : "pending" };
       }).filter(Boolean),
       versions: (Array.isArray(d.versions) ? d.versions : []).slice(0, 30).map(function (v) {
         if (!v || typeof v.html !== "string") return null;
@@ -2196,13 +2493,26 @@ body.focus-mode .paper{max-width:980px}
       }).filter(Boolean)
     };
   }
-  function buildSyncBundle(docs, users, now, tombstones) {
+  function buildSyncBundle(docs, users, now, tombstones, generation, actorId) {
     return { format: "ajaia-docs-sync", version: 1, exportedAt: now || Date.now(),
+      generation: Math.max(0, generation | 0),
       users: (users || []).filter(function (u) { return u && safeId(u.id); })
         .map(function (u) { return { id: u.id, name: String(u.name || u.id).slice(0, 80),
           short: String(u.short || u.name || u.id).slice(0, 40) }; }),
       tombstones: cleanTombstones(tombstones),
-      docs: (docs || []).map(cleanSyncDoc).filter(Boolean) };
+      docs: (docs || []).map(function (d) {
+        var clean = cleanSyncDoc(d);
+        if (clean && actorId && clean.ownerId !== actorId) {
+          /* Other people's emails never leave in a peer/file bundle. */
+          clean.allowedPeople = clean.allowedPeople.map(function (person) {
+            return { name: "", email: "",
+              claimHash: person.claimHash || claimHash(person.email || person.name || ""),
+              nameHash: person.name ? claimHash(person.name) : "",
+              role: person.role };
+          });
+        }
+        return clean;
+      }).filter(Boolean) };
   }
   function parseSyncBundle(input) {
     try {
@@ -2216,7 +2526,20 @@ body.focus-mode .paper{max-width:980px}
       var users = Array.isArray(data.users) ? data.users.filter(function (u) {
         return u && safeId(u.id) && typeof u.name === "string";
       }).map(function (u) { return { id: u.id, name: u.name.slice(0, 80), short: String(u.short || u.name).slice(0, 40) }; }) : [];
-      return { ok: true, bundle: { format: data.format, version: 1, exportedAt: data.exportedAt || null,
+      var warnings = [];
+      if (docs.length < data.docs.length)
+        warnings.push((data.docs.length - docs.length) + " unreadable document(s) were skipped");
+      data.docs.forEach(function (d) {
+        if (d && Array.isArray(d.comments) && d.comments.length > 200)
+          warnings.push("comments over the 200 cap were trimmed in “" + String(d.title || "a document").slice(0, 40) + "”");
+        if (d && Array.isArray(d.versions) && d.versions.length > 30)
+          warnings.push("versions over the 30 cap were trimmed in “" + String(d.title || "a document").slice(0, 40) + "”");
+        if (d && typeof d.html === "string" && d.html.length > MAX_HTML_CHARS)
+          warnings.push("a document over the size limit was truncated on import");
+      });
+      return { ok: true, warnings: warnings,
+        bundle: { format: data.format, version: 1, exportedAt: data.exportedAt || null,
+        generation: Math.max(0, data.generation | 0),
         users: users, docs: docs, tombstones: tombstones } };
     } catch (e) { return { ok: false, error: "This sync file could not be read." }; }
   }
@@ -2227,25 +2550,41 @@ body.focus-mode .paper{max-width:980px}
     if (b[1] !== a[1]) return b[1] > a[1];
     return docFingerprint(incoming) !== docFingerprint(local);
   }
-  function mergeDocs(localDocs, incomingDocs) {
+  function mergeDocs(localDocs, incomingDocs, options) {
+    options = options || {};
     var byId = {}, order = [], added = 0, updated = 0, skipped = 0;
+    var blockedOwnership = [], clampedRevision = [];
     (localDocs || []).forEach(function (d) { if (d && d.id && !byId[d.id]) { byId[d.id] = d; order.push(d.id); } });
     (incomingDocs || []).map(cleanSyncDoc).filter(Boolean).forEach(function (incoming) {
       var local = byId[incoming.id];
-      if (!local) { byId[incoming.id] = incoming; order.unshift(incoming.id); added++; }
-      else if (incomingWins(local, incoming)) {
-        /* Equal revision+timestamp: incoming wins ONLY after conflict
-           detection has preserved the local copy in History. A divergent
-           OLDER incoming copy is preserved into the local doc by
-           preserveConflictCopies before this merge runs (C5). */
-        byId[incoming.id] = incoming; updated++; }
+      if (!local) { byId[incoming.id] = incoming; order.unshift(incoming.id); added++; return; }
+      /* Ownership hijack guard: a sync peer/file cannot change ownerId
+         unless the caller explicitly confirmed that transfer. */
+      if (incoming.ownerId !== local.ownerId &&
+          !(options.allowOwnershipChange || []).includes(incoming.id)) {
+        blockedOwnership.push(incoming.id);
+        incoming = JSON.parse(JSON.stringify(incoming));
+        incoming.ownerId = local.ownerId;
+        if (incoming.shares) delete incoming.shares[local.ownerId];
+      }
+      /* Crafted revision guard: an absurd revision jump cannot win
+         forever; it is clamped to one step past local. */
+      if ((incoming.revision || 0) > (local.revision || 0) + 10000) {
+        clampedRevision.push(incoming.id);
+        incoming = JSON.parse(JSON.stringify(incoming));
+        incoming.revision = (local.revision || 0) + 1;
+      }
+      if (incomingWins(local, incoming)) { byId[incoming.id] = incoming; updated++; }
       else skipped++;
     });
-    return { docs: order.map(function (id) { return byId[id]; }), added: added, updated: updated, skipped: skipped };
+    return { docs: order.map(function (id) { return byId[id]; }), added: added,
+      updated: updated, skipped: skipped,
+      blockedOwnership: blockedOwnership, clampedRevision: clampedRevision };
   }
   var ACCESS_MODES = ["private", "people", "link"];
   var PEOPLE_ROLES = ["owner", "editor", "commenter", "viewer"];
   function setAccessMode(doc, actorId, mode, linkRole, now) {
+    if (doc && doc.trashed) return { ok: false, error: "Trashed documents are read-only — restore it before changing access." };
     if (!canShare(doc, actorId)) return { ok: false, error: "Only the owner can change access settings." };
     if (ACCESS_MODES.indexOf(mode) === -1) return { ok: false, error: "Choose private, selected people, or anyone with the link." };
     doc.accessMode = mode;
@@ -2256,14 +2595,22 @@ body.focus-mode .paper{max-width:980px}
     return { ok: true, accessMode: doc.accessMode, linkRole: doc.linkRole };
   }
   function addAllowedPerson(doc, actorId, person, now) {
+    if (doc && doc.trashed) return { ok: false, error: "Trashed documents are read-only — restore it before changing access." };
     if (!canShare(doc, actorId)) return { ok: false, error: "Only the owner can manage the people list." };
     person = person || {};
     var name = String(person.name || "").trim().slice(0, 80);
     var email = String(person.email || "").trim().toLowerCase().slice(0, 120);
-    var role = PEOPLE_ROLES.indexOf(person.role) !== -1 ? person.role : "viewer";
+    /* Owner via a link claim is capped at editor (no account verification). */
+    var capped = person.role === "owner";
+    var role = capped ? "editor"
+      : PEOPLE_ROLES.indexOf(person.role) !== -1 ? person.role : "viewer";
     if (!name && !email) return { ok: false, error: "Add a name or an email for this person." };
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "That email does not look valid." };
     doc.allowedPeople = doc.allowedPeople || [];
+    if (doc.allowedPeople.length >= 50 &&
+        !doc.allowedPeople.some(function (x) {
+          return (email && x.email === email) || (!email && foldCase(x.name) === foldCase(name)); }))
+      return { ok: false, error: "The people list is full (50). Remove someone first." };
     var existing = doc.allowedPeople.filter(function (x) {
       return (email && x.email === email) || (!email && x.name.toLowerCase() === name.toLowerCase());
     })[0];
@@ -2271,28 +2618,49 @@ body.focus-mode .paper{max-width:980px}
     else doc.allowedPeople.push({ name: name, email: email, role: role });
     if (doc.accessMode !== "link") doc.accessMode = "people";
     bumpDoc(doc, now);
-    return { ok: true, person: existing || doc.allowedPeople[doc.allowedPeople.length - 1] };
+    return { ok: true, capped: capped,
+      warning: capped ? "Owner access cannot be granted by link claim — capped at editor."
+        : !email ? "Name-only claim: anyone who knows this exact name can claim this role. An email is safer."
+        : null,
+      person: existing || doc.allowedPeople[doc.allowedPeople.length - 1] };
   }
   function removeAllowedPerson(doc, actorId, emailOrName, now) {
+    if (doc && doc.trashed) return { ok: false, error: "Trashed documents are read-only — restore it before changing access." };
     if (!canShare(doc, actorId)) return { ok: false, error: "Only the owner can manage the people list." };
-    var key = String(emailOrName || "").trim().toLowerCase(), before = (doc.allowedPeople || []).length;
-    doc.allowedPeople = (doc.allowedPeople || []).filter(function (x) {
-      return x.email !== key && x.name.toLowerCase() !== key;
-    });
-    if (doc.allowedPeople.length >= before)
-      return { ok: false, error: "That person is not on the list." };
+    /* Exact match on ONE field, removing exactly ONE entry: an email key
+       never matches by name and vice versa. */
+    var key = String(emailOrName || "").trim().toLowerCase();
+    var list = doc.allowedPeople || [], idx = -1;
+    for (var i = 0; i < list.length; i++) {
+      var hit = key.indexOf("@") !== -1
+        ? (list[i].email || "") === key
+        : foldCase(list[i].name || "") === foldCase(key);
+      if (hit) { idx = i; break; }
+    }
+    if (idx === -1) return { ok: false, error: "That person is not on the list." };
+    var removed = list.splice(idx, 1)[0];
+    doc.allowedPeople = list;
     bumpDoc(doc, now);
-    return { ok: true };
+    return { ok: true, removed: removed };
   }
-  function roleForLinkImport(data, claimedEmail) {
+  function roleForLinkImport(data, claimed) {
     if (!data || data.accessMode === "private") return null;
-    var email = String(claimedEmail || "").trim().toLowerCase();
+    if (data.accessMode === "link")
+      return ["editor", "commenter"].indexOf(data.linkRole || data.role) !== -1
+        ? (data.linkRole || data.role) : "viewer";
+    /* People mode: claim by listed email OR exact listed name. This is
+       link-based access, not account verification — owner is capped. */
+    var claim = String(claimed || "").trim().toLowerCase();
+    if (!claim) return null;
+    var hash = claimHash(claim);
     var match = (data.allowedPeople || []).filter(function (person) {
-      return email && person.email === email;
+      return (person.email && person.email === claim) ||
+        (person.name && foldCase(person.name) === foldCase(claim)) ||
+        (person.claimHash && person.claimHash === hash) ||
+        (person.nameHash && person.nameHash === hash);
     })[0];
-    if (match) return match.role === "owner" ? "editor" : match.role;
-    if (data.accessMode === "people") return null;
-    return ["editor", "commenter"].indexOf(data.linkRole || data.role) !== -1 ? (data.linkRole || data.role) : "viewer";
+    if (!match) return null;
+    return ["editor", "commenter"].indexOf(match.role) !== -1 ? match.role : "viewer";
   }
   /* --- formatting helpers (pure, unit-tested) --- */
   var BLOCK_STYLES = ["p", "title", "subtitle", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote"];
@@ -2337,7 +2705,11 @@ body.focus-mode .paper{max-width:980px}
       return "pt:" + nearest;
     }
     var n = String(fontSizeAttr || "");
-    return ["1", "2", "3", "4", "5", "6", "7"].indexOf(n) !== -1 ? n : "3";
+    /* Legacy sizes with no matching <option> map to their pt equivalent,
+       so the Size dropdown never goes blank. */
+    var legacyMap = { "1": "pt:8", "2": "2", "3": "3", "4": "pt:14",
+      "5": "5", "6": "pt:24", "7": "7" };
+    return legacyMap[n] || "3";
   }
   var LEGACY_SIZE_PT = { "1": 8, "2": 10, "3": 12, "4": 14, "5": 18, "6": 24, "7": 36 };
   function fontFamilyMatch(families, optionValues) {
@@ -2403,14 +2775,14 @@ body.focus-mode .paper{max-width:980px}
          locally-edited document. A plain newer sync is not a conflict.
          A divergent OLDER incoming copy is still a conflict (C5): it is
          preserved as a recovered copy instead of being silently skipped. */
+      /* Ancestry rule: conflict iff BOTH sides diverged from the last
+         common baseline. A higher revision is NOT proof of descent —
+         concurrent edits also raise revision — so there is no revision
+         exemption; a true descendant has local == baseline. With no
+         baseline, any divergence that would overwrite local work is a
+         conflict and gets a recovered copy. */
       var bothChanged = seen ? (seen !== localFp && seen !== incomingFp)
-        : !!local._localDirty;
-      /* A higher-revision incoming copy is a sequential descendant of our
-         last synced state (the other tab adopted, then edited): plain
-         sync, not a conflict — unless we have unsaved typing on top. */
-      if (bothChanged && (incoming.revision || 0) > (local.revision || 0) &&
-          !local._localDirty)
-        bothChanged = false;
+        : true;
       if (bothChanged)
         conflicts.push({ id: incoming.id, title: local.title,
           localHtml: local.html, localTitle: local.title, localUpdated: local.updated || 0,
@@ -2429,6 +2801,8 @@ body.focus-mode .paper{max-width:980px}
       if (c.incomingWins || !localById[c.id]) {
         var target = byId[c.id]; if (!target) return;
         target.versions = target.versions || [];
+        if (target.versions.some(function (v) {
+          return /^Recovered conflict copy/.test(v.label || "") && v.html === c.localHtml; })) return;
         target.versions.unshift({ ts: now || Date.now(), title: c.localTitle, html: c.localHtml,
           label: "Recovered conflict copy — this tab, " + stamp, authorId: null });
         pruneVersions(target, 30); /* recovered copy is prune-exempt (C5/C8) */
@@ -2438,6 +2812,8 @@ body.focus-mode .paper{max-width:980px}
            the LOCAL document so the merge cannot silently drop it. */
         var local = localById[c.id];
         local.versions = local.versions || [];
+        if (local.versions.some(function (v) {
+          return /^Recovered conflict copy/.test(v.label || "") && v.html === c.incomingHtml; })) return;
         local.versions.unshift({ ts: now || Date.now(), title: c.incomingTitle, html: c.incomingHtml,
           label: "Recovered conflict copy — other tab, " + stamp, authorId: null });
         pruneVersions(local, 30);
@@ -2518,9 +2894,28 @@ body.focus-mode .paper{max-width:980px}
       });
       local[field] = out;
     }
-    listMerge("allowedPeople", function (x) { return (x.email || x.name || "").toLowerCase(); });
+    listMerge("allowedPeople", function (x) {
+      return (x.email || x.name || x.claimHash || "").toLowerCase(); });
     listMerge("comments", function (x) { return x.id; });
     listMerge("suggestions", function (x) { return x.id; });
+    /* Versions + activity merge too — conflict resolution must not lose
+       either side's history. */
+    function unionList(field, keyOf, cap) {
+      var seenKeys = {}, out = [];
+      (local[field] || []).concat(incoming[field] || []).forEach(function (x) {
+        var k = keyOf(x);
+        if (seenKeys[k]) return; seenKeys[k] = 1; out.push(x);
+      });
+      out.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+      local[field] = out.slice(0, cap);
+    }
+    unionList("versions", function (v) {
+      return (v.ts || 0) + "|" + (v.label || "") + "|" + String(v.html || "").length +
+        "|" + claimHash(String(v.html || "").slice(0, 2000));
+    }, 30);
+    unionList("activity", function (a) { return (a.ts || 0) + "|" + (a.text || ""); }, 80);
+    pruneVersions(local, 30);
+    if (local.accessMode === "private") { local.shares = {}; local.allowedPeople = []; }
     var changed = docFingerprint(local) !== before;
     if (changed) {
       local.revision = Math.max(local.revision || 0, incoming.revision || 0) + 1;
@@ -2550,6 +2945,9 @@ body.focus-mode .paper{max-width:980px}
        (C6): present-but-invalid storage is never treated as absent. */
     if (!raw || typeof raw !== "object" || Array.isArray(raw))
       return { state: null, droppedDocs: 0, droppedUsers: 0, invalid: true };
+    if ((raw.users != null && !Array.isArray(raw.users)) ||
+        (raw.docs != null && !Array.isArray(raw.docs)))
+      return { state: null, droppedDocs: 0, droppedUsers: 0, invalid: true };
     var rawUsers = Array.isArray(raw.users) ? raw.users : [];
     var users = rawUsers.filter(function (u) {
       return u && safeId(u.id) && typeof u.name === "string" && u.name;
@@ -2570,6 +2968,7 @@ body.focus-mode .paper{max-width:980px}
     return { invalid: false, droppedDocs: droppedDocs,
       droppedUsers: rawUsers.length - users.length,
       state: { users: users, docs: docs, currentUserId: currentUserId,
+        generation: Math.max(0, raw.generation | 0),
         selectedId: docs.some(function (d) { return d.id === raw.selectedId; }) ? raw.selectedId : null,
         settings: cleanSettings(raw.settings),
         tombstones: cleanTombstones(raw.tombstones),
@@ -2585,6 +2984,7 @@ body.focus-mode .paper{max-width:980px}
     var actor = actorId || state.currentUserId;
     var owned = (state.docs || []).filter(function (d) { return d && d.ownerId === actor; });
     return { format: "ajaia-docs-backup", version: 1, exportedAt: now || Date.now(),
+      generation: Math.max(0, (state.generation | 0)),
       note: "AJAIA Docs backup of documents owned by the acting user only. " +
         "Documents live only in the browser until restored from this file.",
       users: (state.users || []).filter(function (u) { return u && safeId(u.id); })
@@ -2610,7 +3010,10 @@ body.focus-mode .paper{max-width:980px}
       }).map(function (u) { return { id: u.id, name: u.name.slice(0, 80),
         short: String(u.short || u.name).slice(0, 40) }; }) : [];
       if (!users.length) return { ok: false, error: "The backup contains no users, so it cannot be restored safely." };
-      return { ok: true, backup: { docs: docs, users: users,
+      return { ok: true, droppedDocs: data.docs.length - docs.length,
+        droppedUsers: (Array.isArray(data.users) ? data.users.length : 0) - users.length,
+        backup: { docs: docs, users: users,
+        generation: Math.max(0, data.generation | 0),
         currentUserId: data.currentUserId, selectedId: data.selectedId,
         settings: cleanSettings(data.settings),
         tombstones: cleanTombstones(data.tombstones),
@@ -2637,8 +3040,9 @@ body.focus-mode .paper{max-width:980px}
     (function walk(node, listDepth) {
       var n = 0;
       (node.children || []).forEach(function (ch) {
-        if (ch.tag === "hr") lines.push("---");
-        else if (ch.tag === "pre") { var t = stripTags(inlineNodeMd(ch)); if (t) lines.push(t); }
+        if (ch.tag === "#text") { if (ch.text.trim()) lines.push(ch.text.trim()); }
+        else if (ch.tag === "hr") lines.push("---");
+        else if (ch.tag === "pre") { var t = textOfNode(ch).replace(/\n$/, ""); if (t) lines.push(t); }
         else if (ch.tag === "tr") {
           var cells = (ch.children || []).filter(function (c) { return c.tag === "td" || c.tag === "th"; })
             .map(function (c) { return inline(c).replace(/\s+/g, " ").trim(); });
@@ -2653,11 +3057,14 @@ body.focus-mode .paper{max-width:980px}
           (ch.children || []).forEach(function (c) {
             if (c.tag === "ul" || c.tag === "ol") walk(c, (listDepth || 0) + 1); });
         }
-        else if (/^(h[1-6]|p|blockquote)$/.test(ch.tag)) {
+        else if (/^(h[1-6]|p|blockquote|div|section|article)$/.test(ch.tag)) {
           var hasBlock = (ch.children || []).some(function (c) {
-            return /^(p|div|ul|ol|table|pre|blockquote)$/.test(c.tag); });
+            return /^(p|div|ul|ol|table|pre|blockquote|section|article|h[1-6])$/.test(c.tag); });
           if (hasBlock) walk(ch, listDepth);
           else { var t3 = inline(ch).trim(); if (t3) lines.push(t3); }
+        }
+        else if (/^(b|strong|i|em|u|s|span|a|code|mark|font|sub|sup)$/.test(ch.tag)) {
+          var ti = inline(ch).trim(); if (ti) lines.push(ti);
         }
         else walk(ch, listDepth);
       });
@@ -2679,7 +3086,8 @@ body.focus-mode .paper{max-width:980px}
     var m;
     if ((m = t.match(/^(#{1,6})\s$/))) return { type: "heading", level: m[1].length, prefixLength: t.length };
     if (/^[-*+]\s$/.test(t)) return { type: "bullet", prefixLength: t.length };
-    if (/^\d+[.)]\s$/.test(t)) return { type: "numbered", prefixLength: t.length };
+    if ((m = t.match(/^(\d+)[.)]\s$/)))
+      return { type: "numbered", start: parseInt(m[1], 10) || 1, prefixLength: t.length };
     if (/^>\s$/.test(t)) return { type: "quote", prefixLength: t.length };
     if (/^---$/.test(t)) return { type: "rule", prefixLength: t.length };
     if ((m = t.match(/\*\*([^*]+)\*\*$/))) return { type: "bold", text: m[1], matchLength: m[0].length };
@@ -2802,6 +3210,7 @@ body.focus-mode .paper{max-width:980px}
     if (hex.length === 3) hex = hex.split("").map(function (c) { return c + c; }).join("");
     return hex.toUpperCase();
   }
+  var lastDocxLinks = [], lastDocxNums = [];
   function docxRuns(node, marks, depth) {
     marks = marks || {}; depth = depth || 0;
     if (depth > MAX_DEPTH) return docxRuns({ tag: "#text", text: textOfNode(node) }, marks, depth + 1);
@@ -2838,11 +3247,16 @@ body.focus-mode .paper{max-width:980px}
       next.sizePt = LEGACY_SIZE_PT[node.attrs.size] || next.sizePt;
     if (node.tag === "br") return "<w:r><w:br/></w:r>";
     if (node.tag === "a") {
-      var label = stripTags((node.children || []).map(inlineNodeMd).join("")).trim() || node.attrs.href || "";
       var href = node.attrs.href || "";
-      var text = href && label !== href && label.indexOf(href) === -1
-        ? label + " (" + href + ")" : label;
-      return docxRuns({ tag: "#text", text: text }, next);
+      var innerRuns = (node.children || []).map(function (c) {
+        return docxRuns(c, next, depth + 1); }).join("");
+      if (href && href !== "#" && isSafeLinkUrl(href)) {
+        var rid = "rIdLink" + (lastDocxLinks.length + 1);
+        lastDocxLinks.push({ id: rid, target: href });
+        return '<w:hyperlink r:id="' + rid + '">' +
+          (innerRuns || docxRuns({ tag: "#text", text: href }, next)) + "</w:hyperlink>";
+      }
+      return innerRuns;
     }
     if (node.tag === "img") {
       var alt = (node.attrs && node.attrs.alt) || "image";
@@ -2856,6 +3270,7 @@ body.focus-mode .paper{max-width:980px}
       a === "justify" ? "both" : "";
   }
   function htmlToDocxXml(title, html) {
+    lastDocxLinks = []; lastDocxNums = [];
     var root = parseHtml(sanitizeHtml(html)), paras = [];
     function para(node, style, num) {
       var runs = (node.children || []).map(function (c) { return docxRuns(c, {}); }).join("");
@@ -2867,7 +3282,14 @@ body.focus-mode .paper{max-width:980px}
       paras.push("<w:p>" + (pPr ? "<w:pPr>" + pPr + "</w:pPr>" : "") + runs + "</w:p>");
     }
     function walkList(list, level) {
-      var numId = list.tag === "ol" ? 2 : 1; /* 1=bullet, 2=decimal (numbering.xml) */
+      var numId = 1; /* bullet */
+      if (list.tag === "ol") {
+        /* Each ordered list gets its own numbering instance so numbering
+           restarts (and honours start=) instead of continuing forever. */
+        numId = 100 + lastDocxNums.length;
+        lastDocxNums.push({ id: numId,
+          start: parseInt((list.attrs && list.attrs.start) || "1", 10) || 1 });
+      }
       (list.children || []).forEach(function (li) {
         if (li.tag !== "li") { if (li.tag === "ul" || li.tag === "ol") walkList(li, level); return; }
         var own = { tag: "li", attrs: li.attrs || {}, children: (li.children || []).filter(function (c) {
@@ -2883,11 +3305,23 @@ body.focus-mode .paper{max-width:980px}
         if (/^h[1-6]$/.test(ch.tag)) para(ch, "Heading" + ch.tag[1]);
         else if (ch.tag === "ul" || ch.tag === "ol") walkList(ch, 0);
         else if (ch.tag === "pre") {
-          var text = stripTags((ch.children || []).map(inlineNodeMd).join(""));
-          String(text).split("\n").forEach(function (line) {
+          String(textOfNode(ch).replace(/\n$/, "")).split("\n").forEach(function (line) {
             para({ children: [{ tag: "#text", text: line }] }, "Code"); });
         }
-        else if (ch.tag === "p" || ch.tag === "div" || ch.tag === "blockquote")
+        else if ((ch.tag === "div" || ch.tag === "section" || ch.tag === "article" ||
+                  ch.tag === "blockquote") &&
+            (ch.children || []).some(function (c) {
+              return /^(p|div|h[1-6]|ul|ol|blockquote|table|pre|section|article)$/.test(c.tag); })) {
+          /* Containers recurse: inner paragraphs keep their own order. */
+          if (ch.tag === "blockquote") {
+            (ch.children || []).forEach(function (c) {
+              if (c.tag === "p") para(c, "Quote");
+              else walk({ children: [c] });
+            });
+          } else walk(ch);
+        }
+        else if (ch.tag === "p" || ch.tag === "div" || ch.tag === "blockquote" ||
+                 ch.tag === "section" || ch.tag === "article")
           para(ch, ch.tag === "blockquote" ? "Quote" :
             (ch.attrs && /doc-title/.test(ch.attrs.class || "") ? "Title" :
              ch.attrs && /doc-subtitle/.test(ch.attrs.class || "") ? "Subtitle" : null));
@@ -2902,14 +3336,25 @@ body.focus-mode .paper{max-width:980px}
               return '<w:' + b + ' w:val="single" w:sz="6" w:color="C9C2B2"/>'; }).join("") +
             "</w:tblBorders></w:tblPr>" + rows.map(function (tr) {
             return "<w:tr>" + (tr.children || []).filter(function (c) { return c.tag === "td" || c.tag === "th"; })
-              .map(function (c) { return "<w:tc><w:p>" + (c.children || []).map(function (x) { return docxRuns(x, {}); }).join("") + "</w:p></w:tc>"; }).join("") + "</w:tr>";
+              .map(function (c) {
+                var blocks = (c.children || []).filter(function (x) {
+                  return /^(p|div|h[1-6]|blockquote|li)$/.test(x.tag); });
+                var cellParas = blocks.length
+                  ? blocks.map(function (b) {
+                      return "<w:p>" + (b.children || []).map(function (x) {
+                        return docxRuns(x, {}); }).join("") + "</w:p>"; }).join("")
+                  : "<w:p>" + (c.children || []).map(function (x) {
+                      return docxRuns(x, {}); }).join("") + "</w:p>";
+                return "<w:tc>" + cellParas + "</w:tc>";
+              }).join("") + "</w:tr>";
           }).join("") + "</w:tbl>");
         } else if (ch.tag === "#text") { if (ch.text.trim()) para({ children: [ch] }, null); }
         else walk(ch);
       });
     })(root);
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-      '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+      '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ' +
+      'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>' +
       paras.join("") + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr></w:body></w:document>';
   }
   function docxStylesXml() {
@@ -2937,7 +3382,7 @@ body.focus-mode .paper{max-width:980px}
           return '<w:' + b + ' w:val="single" w:sz="6" w:color="C9C2B2"/>'; }).join("") + "</w:tblBorders></w:tblPr>") +
       "</w:styles>";
   }
-  function docxNumberingXml() {
+  function docxNumberingXml(extraNums) {
     function levels(fmt, texts) {
       return [0,1,2].map(function (lvl) {
         return '<w:lvl w:ilvl="' + lvl + '"><w:start w:val="1"/><w:numFmt w:val="' + fmt + '"/>' +
@@ -2950,9 +3395,16 @@ body.focus-mode .paper{max-width:980px}
       '<w:abstractNum w:abstractNumId="0">' + levels("bullet", ["\u2022", "\u25E6", "\u25AA"]) + "</w:abstractNum>" +
       '<w:abstractNum w:abstractNumId="1">' + levels("decimal", ["%1.", "%2.", "%3."]) + "</w:abstractNum>" +
       '<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>' +
-      '<w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num></w:numbering>';
+      '<w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num>' +
+      (extraNums || []).map(function (n) {
+        return '<w:num w:numId="' + n.id + '"><w:abstractNumId w:val="1"/>' +
+          '<w:lvlOverride w:ilvl="0"><w:startOverride w:val="' + n.start +
+          '"/></w:lvlOverride></w:num>';
+      }).join("") + "</w:numbering>";
   }
   function buildDocx(title, html) {
+    var documentXml = htmlToDocxXml(title, html);
+    var extraNums = lastDocxNums.slice(), links = lastDocxLinks.slice();
     var contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
       '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
@@ -2966,13 +3418,17 @@ body.focus-mode .paper{max-width:980px}
     var docRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
       '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
-      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/></Relationships>';
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>' +
+      links.map(function (l) {
+        return '<Relationship Id="' + l.id + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="' +
+          xmlEscape(l.target) + '" TargetMode="External"/>';
+      }).join("") + "</Relationships>";
     return zipStore([
       { name: "[Content_Types].xml", data: contentTypes },
       { name: "_rels/.rels", data: rels },
-      { name: "word/document.xml", data: htmlToDocxXml(title, html) },
+      { name: "word/document.xml", data: documentXml },
       { name: "word/styles.xml", data: docxStylesXml() },
-      { name: "word/numbering.xml", data: docxNumberingXml() },
+      { name: "word/numbering.xml", data: docxNumberingXml(extraNums) },
       { name: "word/_rels/document.xml.rels", data: docRels }
     ]);
   }
@@ -3091,12 +3547,24 @@ body.focus-mode .paper{max-width:980px}
         var text = runText(run);
         if (text) {
           var esc = escapeHtml(text).replace(/\n/g, "<br>");
-          if (run.indexOf("<w:b/>") !== -1 || run.indexOf("<w:b>") !== -1 ||
-              run.indexOf("<w:b ") !== -1) esc = "<b>" + esc + "</b>";
-          if (run.indexOf("<w:i/>") !== -1 || run.indexOf("<w:i>") !== -1 ||
-              run.indexOf("<w:i ") !== -1) esc = "<i>" + esc + "</i>";
-          if (run.indexOf("<w:u ") !== -1) esc = "<u>" + esc + "</u>";
-          if (run.indexOf("<w:strike") !== -1) esc = "<s>" + esc + "</s>";
+          function markOn(name) {
+            var at = run.indexOf("<w:" + name);
+            while (at !== -1) {
+              var after = run.charAt(at + 3 + name.length);
+              if (after === "/" || after === ">") return true;
+              if (after === " ") {
+                var gt2 = run.indexOf(">", at);
+                var tagText = run.slice(at, gt2 === -1 ? at + 60 : gt2);
+                if (!/w:val="(false|0|none|off)"/.test(tagText)) return true;
+              }
+              at = run.indexOf("<w:" + name, at + 1);
+            }
+            return false;
+          }
+          if (markOn("b")) esc = "<b>" + esc + "</b>";
+          if (markOn("i")) esc = "<i>" + esc + "</i>";
+          if (markOn("u")) esc = "<u>" + esc + "</u>";
+          if (markOn("strike")) esc = "<s>" + esc + "</s>";
           if (isLink) {
             var href = rels[xmlAttr(openTag, "r:id")] || "";
             href = href ? normalizeUrl(href) : "";
@@ -3241,7 +3709,11 @@ body.focus-mode .paper{max-width:980px}
     GLOBAL_VERSION_BYTE_BUDGET: GLOBAL_VERSION_BYTE_BUDGET,
     deleteVersion: deleteVersion, deleteAutoSnapshots: deleteAutoSnapshots,
     validateStateDetailed: validateStateDetailed, incomingWins: incomingWins,
-    baselineOf: baselineOf, threeWayMergeDoc: threeWayMergeDoc
+    baselineOf: baselineOf, threeWayMergeDoc: threeWayMergeDoc,
+    foldCase: foldCase, claimHash: claimHash, uniqueTitle: uniqueTitle,
+    fileSlug: fileSlug, sanitizeHtmlDetailed: sanitizeHtmlDetailed,
+    withdrawSuggestion: withdrawSuggestion, applyTombstones: applyTombstones,
+    occurrenceOf: occurrenceOf, PROTECTED_VERSION_CAP: PROTECTED_VERSION_CAP
   };
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
@@ -3270,7 +3742,7 @@ body.focus-mode .paper{max-width:980px}
         { id: "sara", name: "Sara Khan", short: "Sara" },
         { id: "ahmed", name: "Ahmed Raza", short: "Ahmed" }
       ],
-      currentUserId: "bilal",
+      currentUserId: "bilal", generation: 0,
       selectedId: "welcome",
       docs: [
         { id: "welcome", title: "Welcome to AJAIA Docs", ownerId: "bilal",
@@ -3305,6 +3777,7 @@ body.focus-mode .paper{max-width:980px}
   var lastSavedAt = null;
   var lastSeenSync = {};
   var lastSeenDocs = {}; /* baseline snapshots for three-way merge (C5) */
+  var pendingBaselineDocs = {}; /* adoptions applied only after persist succeeds */
   var applyingRemote = false;
   var pendingRename = null;     /* {docId, title, renameFrom} captured on input (C9) */
   function quarantineRaw(raw) {
@@ -3337,6 +3810,7 @@ body.focus-mode .paper{max-width:980px}
     state = detailed.state;
     lastPersistedRaw = raw;
   })();
+  if (typeof state.generation !== "number") state.generation = 0;
   if (!state.settings) state.settings = C.cleanSettings(null);
   if (!state.notifications) state.notifications = [];
   if (!state.tombstones) state.tombstones = [];
@@ -3347,6 +3821,12 @@ body.focus-mode .paper{max-width:980px}
   /* Global snapshot budget enforced on load too (C23). */
   C.pruneGlobalVersions(state.docs);
 
+  function ensureSelectionLater() {
+    if (typeof ensureSelection === "function") ensureSelection();
+  }
+  function applySettingsLater() {
+    if (typeof applySettings === "function") applySettings();
+  }
   function renderSaveState() {
     var el = $("saveState"); if (!el) return;
     if (corruptPending) {
@@ -3386,6 +3866,28 @@ body.focus-mode .paper{max-width:980px}
       throw new Error("stored state is invalid");
     }
     var stored = detailed.state;
+    /* Generation epoch: a backup-restore / start-fresh in another tab
+       replaces the world; this stale tab adopts it wholesale instead of
+       merging its old documents back (no undo of the restore). */
+    if ((stored.generation | 0) !== (state.generation | 0)) {
+      var hadPending = !!(pendingSave || pendingRename);
+      state = stored;
+      if (!state.settings) state.settings = C.cleanSettings(null);
+      if (!state.notifications) state.notifications = [];
+      if (!state.tombstones) state.tombstones = [];
+      pendingSave = null; pendingRename = null;
+      lastSeenSync = {}; lastSeenDocs = {};
+      state.docs.forEach(function (d) {
+        lastSeenSync[d.id] = C.docFingerprint(d);
+        lastSeenDocs[d.id] = C.baselineOf(d);
+      });
+      ensureSelectionLater();
+      if (hadPending) setTimeout(function () {
+        toast("Documents were restored/reset in another tab — this tab reloaded that state. Unsaved typing here was discarded to avoid undoing the restore.", true);
+        renderAll(); applySettingsLater();
+      }, 0);
+      return;
+    }
     var storedTomb = {};
     C.cleanTombstones(stored.tombstones).forEach(function (t) { storedTomb[t.id] = t.deletedAt; });
     state.tombstones = C.cleanTombstones((state.tombstones || []).concat(stored.tombstones || []));
@@ -3409,13 +3911,15 @@ body.focus-mode .paper{max-width:980px}
       if (C.docFingerprint(local) === C.docFingerprint(storedDoc)) return;
       var seen = lastSeenSync[storedDoc.id];
       var localChanged = !seen || seen !== C.docFingerprint(local);
-      var descendant = (storedDoc.revision || 0) > (local.revision || 0) && !local._localDirty;
-      if ((!localChanged || descendant) && C.incomingWins(local, storedDoc)) {
+      /* Ancestry only: adopt stored copy only when WE have not diverged
+         from baseline. Higher revision alone never exempts a concurrent
+         local change from merge + recovered copy. Baseline advances in
+         persist() only after the write succeeds. */
+      if (!localChanged && C.incomingWins(local, storedDoc)) {
         var idx = state.docs.indexOf(local);
-        state.docs[idx] = storedDoc; /* adopt newer stored copy untouched by us */
-        lastSeenSync[storedDoc.id] = C.docFingerprint(storedDoc);
-        lastSeenDocs[storedDoc.id] = C.baselineOf(storedDoc);
-      } else if (localChanged && seen && seen !== C.docFingerprint(storedDoc)) {
+        state.docs[idx] = storedDoc;
+        pendingBaselineDocs[storedDoc.id] = storedDoc;
+      } else if (localChanged && (!seen || seen !== C.docFingerprint(storedDoc))) {
         /* Both changed: three-way merge metadata so a share in one tab
            and a star/folder/comment in the other both survive; divergent
            content keeps the winner and preserves the loser (C5). */
@@ -3432,6 +3936,7 @@ body.focus-mode .paper{max-width:980px}
         }
         if (baseline) C.threeWayMergeDoc(local, storedDoc, baseline);
         else C.bumpDoc(local);
+        pendingBaselineDocs[local.id] = local;
       }
     });
     /* Stored tombstones remove docs we have not locally changed. */
@@ -3467,14 +3972,61 @@ body.focus-mode .paper{max-width:980px}
     try {
       localStorage.setItem(KEY, raw);
     } catch (e) {
-      /* Retain the failed save for retry; never broadcast as saved (C3). */
-      lastPersistOk = false; dirtySincePersist = true; failedPersistRaw = raw;
-      renderSaveState();
-      if (!opts.quiet) toast("Storage is full — NOT saved. Export a backup of your documents to keep them safe.", true);
-      return false;
+      /* Quota emergency: prune auto snapshots + stale quarantine copies,
+         then retry once before declaring not-saved. */
+      var freed = 0;
+      state.docs.forEach(function (d) {
+        var before = (d.versions || []).length;
+        d.versions = (d.versions || []).filter(function (v) {
+          return !/^Auto snapshot/.test(v.label || ""); });
+        freed += before - d.versions.length;
+      });
+      try {
+        var qKeys = [];
+        for (var qi = 0; qi < localStorage.length; qi++) {
+          var qk = localStorage.key(qi);
+          if (qk && qk.indexOf(BACKUP_KEY + "-") === 0) qKeys.push(qk);
+        }
+        qKeys.sort().slice(0, Math.max(0, qKeys.length - 1)).forEach(function (qk) {
+          localStorage.removeItem(qk); freed++;
+        });
+      } catch (e2) {}
+      var retryOk = false;
+      if (freed) {
+        try { raw = JSON.stringify(state); localStorage.setItem(KEY, raw); retryOk = true; }
+        catch (e3) {}
+      }
+      if (!retryOk) {
+        lastPersistOk = false; dirtySincePersist = true; failedPersistRaw = raw;
+        renderSaveState();
+        if (!opts.quiet) toast("Storage is full — NOT saved. Export a backup of your documents to keep them safe.", true);
+        return false;
+      }
+      if (!opts.quiet) toast("Storage was full — auto snapshots/quarantine copies were pruned and your work saved.", true);
     }
     lastPersistOk = true; dirtySincePersist = false; failedPersistRaw = null;
     lastPersistedRaw = raw; lastSavedAt = Date.now();
+    /* Baseline (last COMMON ancestor) advances ONLY on successful
+       persist, and only for copies adopted/merged from storage — our
+       own originated edits do not advance it, or a concurrent peer edit
+       would look like a plain descendant. New docs get a baseline. */
+    Object.keys(pendingBaselineDocs).forEach(function (id) {
+      var d = state.docs.filter(function (x) { return x.id === id; })[0];
+      if (d) {
+        lastSeenSync[id] = C.docFingerprint(d);
+        lastSeenDocs[id] = C.baselineOf(d);
+        if (!(typeof pendingSave !== "undefined" && pendingSave && pendingSave.id === id) &&
+            !(pendingRename && pendingRename.docId === id))
+          d._localDirty = false;
+      }
+    });
+    pendingBaselineDocs = {};
+    state.docs.forEach(function (d) {
+      if (!lastSeenSync[d.id]) {
+        lastSeenSync[d.id] = C.docFingerprint(d);
+        lastSeenDocs[d.id] = C.baselineOf(d);
+      }
+    });
     if (corruptPending && opts.replaceAll) corruptPending = false;
     renderSaveState();
     return true;
@@ -3546,7 +4098,7 @@ body.focus-mode .paper{max-width:980px}
   function logActivity(d, text) {
     d.activity = d.activity || [];
     d.activity.unshift({ ts: Date.now(), text: text });
-    if (d.activity.length > 40) d.activity.length = 40;
+    if (d.activity.length > 80) d.activity.length = 80;
   }
 
   /* ---------- rendering ---------- */
@@ -3661,6 +4213,8 @@ body.focus-mode .paper{max-width:980px}
         var res = C.revokeShare(fresh, state.currentUserId, target);
         if (!res.ok) return toast(res.error, true);
         logActivity(fresh, me().short + " revoked access for " + userById(target).short);
+        if (typeof notifyUsers === "function")
+          notifyUsers([target], "Your access to “" + fresh.title + "” was revoked", fresh.id);
         var saved = persist(); renderAll();
         if (saved) toast("Access revoked for " + userById(target).name);
       });
@@ -3935,6 +4489,9 @@ body.focus-mode .paper{max-width:980px}
   }
   function restoreSelection() {
     if (!savedRange) return;
+    /* Detached range (doc switch / re-render): never resurrect it. */
+    if (!savedRange.startContainer || !savedRange.startContainer.isConnected ||
+        !$("editor").contains(savedRange.startContainer)) { savedRange = null; return; }
     var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(savedRange);
   }
   $("editor").addEventListener("keyup", saveSelection);
@@ -3970,6 +4527,18 @@ body.focus-mode .paper{max-width:980px}
     }
     try { if (!fontAttr) fontAttr = document.queryCommandValue("fontSize"); } catch (e) {}
     $("sizeSel").value = C.sizeValueFor(inlinePt, fontAttr);
+    [["bold", "bold"], ["italic", "italic"], ["underline", "underline"],
+     ["strikeThrough", "strikeThrough"], ["insertUnorderedList", "insertUnorderedList"],
+     ["insertOrderedList", "insertOrderedList"], ["justifyLeft", "justifyLeft"],
+     ["justifyCenter", "justifyCenter"], ["justifyRight", "justifyRight"],
+     ["justifyFull", "justifyFull"]].forEach(function (pair) {
+      var btn = document.querySelector('#toolbar [data-cmd="' + pair[0] + '"]');
+      if (!btn) return;
+      var on = false;
+      try { on = document.queryCommandState(pair[1]); } catch (e) {}
+      btn.classList.toggle("active", !!on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
     try {
       var fam = document.queryCommandValue("fontName");
       var opts = Array.prototype.map.call($("fontSel").options, function (o) { return o.value; });
@@ -3977,6 +4546,25 @@ body.focus-mode .paper{max-width:980px}
          resets to Font (default) instead of showing a stale font. */
       $("fontSel").value = C.fontFamilyMatch(fam, opts);
     } catch (e) { $("fontSel").value = ""; }
+  }
+  function extractBlockFromQuote(block) {
+    /* Move block out of its blockquote preserving document order:
+       preceding siblings stay in the quote, following siblings move to
+       a new quote AFTER the extracted block. */
+    var quote = block.parentElement;
+    if (!quote || quote.tagName !== "BLOCKQUOTE") return block;
+    var following = [];
+    var sib = block.nextSibling;
+    while (sib) { var next = sib.nextSibling; following.push(sib); sib = next; }
+    quote.parentNode.insertBefore(block, quote.nextSibling);
+    if (following.length) {
+      var newQuote = document.createElement("blockquote");
+      following.forEach(function (n) { newQuote.appendChild(n); });
+      block.parentNode.insertBefore(newQuote, block.nextSibling);
+    }
+    if (!quote.textContent.trim() && !quote.querySelector("img,table,hr"))
+      quote.remove();
+    return block;
   }
   function applyBlockStyle(style) {
     restoreSelection(); $("editor").focus();
@@ -3996,18 +4584,10 @@ body.focus-mode .paper{max-width:980px}
       block.classList.remove("doc-title", "doc-subtitle");
       if (style === "title") block.classList.add("doc-title");
       if (style === "subtitle") block.classList.add("doc-subtitle");
-      /* Paragraph inside a Quote leaves the quote (real conversion). */
+      /* Paragraph inside a Quote leaves the quote in correct order. */
       if (style === "p" && block.parentElement &&
-          block.parentElement.tagName === "BLOCKQUOTE") {
-        var quote = block.parentElement;
-        if (quote.children.length <= 1) {
-          var p2 = document.createElement("p");
-          p2.innerHTML = block.innerHTML;
-          quote.parentNode.replaceChild(p2, quote);
-        } else {
-          quote.parentNode.insertBefore(block, quote.nextSibling);
-        }
-      }
+          block.parentElement.tagName === "BLOCKQUOTE")
+        extractBlockFromQuote(block);
     });
     $("blockSel").value = style;
     queueSave(); saveSelection();
@@ -4214,8 +4794,7 @@ body.focus-mode .paper{max-width:980px}
       if (b2) {
         b2.classList.remove("doc-title", "doc-subtitle");
         if (b2.parentElement && b2.parentElement.tagName === "BLOCKQUOTE") {
-          var quote = b2.parentElement;
-          quote.parentNode.insertBefore(b2, quote.nextSibling);
+          extractBlockFromQuote(b2);
           var r3 = document.createRange();
           r3.setStart(b2, 0); r3.collapse(true);
           sel.removeAllRanges(); sel.addRange(r3);
@@ -4225,17 +4804,26 @@ body.focus-mode .paper{max-width:980px}
     queueSave(); saveSelection(); syncToolbar();
   });
   $("editor").addEventListener("paste", function (e) {
-    var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return;
+    var d = doc();
     var html = e.clipboardData && e.clipboardData.getData("text/html");
     var text = e.clipboardData && e.clipboardData.getData("text/plain");
-    if (html && /<(b|strong|i|em|u|h[1-6]|ul|ol|li|table|a|p|div|blockquote)\b/i.test(html)) {
+    if (!d || !C.canEdit(d, state.currentUserId) ||
+        (state.settings && state.settings.reading) ||
+        (typeof suggestingMode !== "undefined" && suggestingMode)) {
+      e.preventDefault(); /* read-only/reading/suggesting: no paste bypass */
+      return;
+    }
+    if (html) {
+      /* ANY html flavour is sanitised — no tag-regex gate to bypass with
+         span/font/img/pre payloads. */
       e.preventDefault();
-      /* Word/web HTML: allowlist-sanitised (DOMParser + allowlist), scripts
-         and event handlers can never survive; intended formatting does. */
-      document.execCommand("insertHTML", false, C.sanitizeHtml(html));
+      var detailed = C.sanitizeHtmlDetailed(html);
+      document.execCommand("insertHTML", false, detailed.html);
+      if (detailed.truncated)
+        toast("Pasted content was over the size limit and was truncated.", true);
       queueSave(); saveSelection(); return;
     }
-    if (!text) return; /* image-only paste keeps browser default */
+    if (!text) return; /* image-only paste handled by capture handler */
     e.preventDefault();
     document.execCommand("insertText", false, text);
     queueSave(); saveSelection();
@@ -4387,14 +4975,32 @@ body.focus-mode .paper{max-width:980px}
       function (t) { return t === "Files"; })) e.preventDefault();
   });
   $("editor").addEventListener("drop", function (e) {
-    var files = e.dataTransfer && e.dataTransfer.files;
-    if (!files || !files.length) return;
-    e.preventDefault();
+    e.preventDefault(); /* browser default drop inserts unsanitised HTML */
+    var d = doc();
+    if (!d || !C.canEdit(d, state.currentUserId) ||
+        (state.settings && state.settings.reading) ||
+        (typeof suggestingMode !== "undefined" && suggestingMode))
+      return toast("This document is read-only here — drop is disabled.", true);
     saveSelection();
-    Array.prototype.forEach.call(files, function (f) {
-      if (/^image\//.test(f.type || "")) processImageFile(f);
-      else toast("Only image files can be dropped into a document. Use Import for documents.", true);
-    });
+    var files = e.dataTransfer && e.dataTransfer.files;
+    if (files && files.length) {
+      Array.prototype.forEach.call(files, function (f) {
+        if (/^image\//.test(f.type || "")) processImageFile(f);
+        else toast("Only image files can be dropped into a document. Use Import for documents.", true);
+      });
+      return;
+    }
+    var html = e.dataTransfer && e.dataTransfer.getData("text/html");
+    var text = e.dataTransfer && e.dataTransfer.getData("text/plain");
+    $("editor").focus(); restoreSelection();
+    if (html) {
+      var detailed = C.sanitizeHtmlDetailed(html);
+      document.execCommand("insertHTML", false, detailed.html);
+      if (detailed.truncated)
+        toast("Dropped content was over the size limit and was truncated.", true);
+    } else if (text) document.execCommand("insertText", false, text);
+    else return;
+    queueSave(); saveSelection();
   });
 
   /* ---------- find & replace ---------- */
@@ -4409,6 +5015,43 @@ body.focus-mode .paper{max-width:980px}
   });
   $("findCloseBtn").addEventListener("click", function () { $("findBar").classList.remove("open"); $("editor").focus(); });
   ["findText", "findCase"].forEach(function (id) { $(id).addEventListener("input", updateFindCount); });
+  var findNextIndex = 0;
+  $("findNextBtn").addEventListener("click", function () {
+    var find = $("findText").value;
+    if (!find) return toast("Type something to find first.", true);
+    var matchCase = $("findCase").checked;
+    var walker = document.createTreeWalker($("editor"), NodeFilter.SHOW_TEXT);
+    var nodes = [], node;
+    while ((node = walker.nextNode())) nodes.push(node);
+    var joined = nodes.map(function (n) { return n.textContent; }).join("");
+    var hay = matchCase ? joined : C.foldCase(joined);
+    var needle = matchCase ? find : C.foldCase(find);
+    var positions = [], pos = 0, at;
+    while ((at = hay.indexOf(needle, pos)) !== -1) {
+      positions.push(at); pos = at + needle.length;
+    }
+    if (!positions.length) return toast("No matches found.", true);
+    var start = positions[findNextIndex % positions.length];
+    findNextIndex++;
+    var acc = 0, range = document.createRange(), started = false;
+    for (var i = 0; i < nodes.length; i++) {
+      var len = nodes[i].textContent.length;
+      if (!started && start < acc + len) {
+        range.setStart(nodes[i], start - acc); started = true;
+      }
+      if (started && start + needle.length <= acc + len) {
+        range.setEnd(nodes[i], start + needle.length - acc); break;
+      }
+      acc += len;
+    }
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    var el = range.startContainer.parentElement;
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    $("findCount").textContent = positions.length + " found · match " +
+      ((findNextIndex - 1) % positions.length + 1) + " of " + positions.length;
+    saveSelection();
+  });
+  $("findText").addEventListener("input", function () { findNextIndex = 0; });
   $("replaceAllBtn").addEventListener("click", function () {
     if (typeof suggestingMode !== "undefined" && suggestingMode)
       return toast("Suggesting mode is on — propose the change instead of editing directly.", true);
@@ -4417,13 +5060,43 @@ body.focus-mode .paper{max-width:980px}
     if (!find) return toast("Type something to find first.", true);
     var res = C.replaceText($("editor").innerHTML, find, C.escapeHtml($("replaceText").value), $("findCase").checked);
     if (!res.count) return toast("No matches found.", true);
-    $("editor").innerHTML = C.sanitizeHtml(res.html);
-    queueSave(); updateFindCount();
+    /* Undo-preserving replace: select-all + insertHTML keeps the browser
+       undo stack; caret is restored by character offset. */
+    var caretOffset = 0;
+    try {
+      var sel0 = window.getSelection();
+      if (sel0 && sel0.rangeCount && $("editor").contains(sel0.anchorNode)) {
+        var pre = document.createRange();
+        pre.selectNodeContents($("editor"));
+        pre.setEnd(sel0.anchorNode, sel0.anchorOffset);
+        caretOffset = pre.toString().length;
+      }
+    } catch (e) {}
+    $("editor").focus();
+    var all = document.createRange();
+    all.selectNodeContents($("editor"));
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(all);
+    document.execCommand("insertHTML", false, C.sanitizeHtml(res.html));
+    try {
+      var walker = document.createTreeWalker($("editor"), NodeFilter.SHOW_TEXT);
+      var remaining = caretOffset, n2;
+      while ((n2 = walker.nextNode())) {
+        if (remaining <= n2.textContent.length) {
+          var r = document.createRange();
+          r.setStart(n2, remaining); r.collapse(true);
+          sel.removeAllRanges(); sel.addRange(r); break;
+        }
+        remaining -= n2.textContent.length;
+      }
+    } catch (e) {}
+    queueSave(); saveSelection(); updateFindCount();
     if (flushSave()) toast("Replaced " + res.count + (res.count === 1 ? " occurrence." : " occurrences."));
   });
 
   function saveSnapshot() {
     var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return;
+    if (state.settings && state.settings.reading)
+      return toast("Reading mode is on — turn it off to save a snapshot.", true);
     flushAll(); /* rename + typing land before the snapshot (C8/C9) */
     d = doc(); if (!d) return;
     d.html = C.sanitizeHtml($("editor").innerHTML); d._snapshotAuthor = state.currentUserId;
@@ -4445,6 +5118,7 @@ body.focus-mode .paper{max-width:980px}
   /* ---------- document actions ---------- */
   function createDoc(title, html) {
     flushAll();
+    title = C.uniqueTitle(title, state.docs);
     var now = Date.now();
     var d = { id: uid(), title: title, html: html, ownerId: state.currentUserId, shares: {},
       created: now, updated: now, revision: 1, versions: [], comments: [],
@@ -4515,7 +5189,7 @@ body.focus-mode .paper{max-width:980px}
       return toast("That document changed — review it before deleting permanently.", true);
     state.docs = state.docs.filter(function (x) { return x.id !== captured.id; });
     state.tombstones = C.cleanTombstones((state.tombstones || [])
-      .concat([{ id: captured.id, deletedAt: Date.now() }])); /* deduped */
+      .concat([{ id: captured.id, deletedAt: Date.now(), ownerId: captured.ownerId }]));
     if (pendingSave && pendingSave.id === captured.id) pendingSave = null;
     if (pendingRename && pendingRename.docId === captured.id) pendingRename = null;
     ensureSelection();
@@ -4528,11 +5202,17 @@ body.focus-mode .paper{max-width:980px}
     if (d.ownerId !== state.currentUserId) return toast("Only the owner can trash or delete this document.", true);
     if (!d.trashed) {
       var trashedId = d.id;
+      var trashShares = Object.keys(d.shares || {});
       C.setTrashed(d, true, Date.now());
       logActivity(d, me().short + " moved this document to trash");
+      if (typeof notifyUsers === "function")
+        notifyUsers(trashShares, "“" + d.title + "” was moved to trash", d.id);
       ensureSelection();
       var saved = persist(); renderAll();
+      var trashGeneration = state.generation | 0;
       showUndoToast("Moved to trash.", function () {
+        if ((state.generation | 0) !== trashGeneration)
+          return toast("Documents were restored/reset since then — undo no longer applies.", true);
         restoreFromTrashById(trashedId, true);
       });
       return;
@@ -4556,7 +5236,10 @@ body.focus-mode .paper{max-width:980px}
     if (!v.ok) return toast(v.error, true);
     var title = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim() || "Imported document";
     function finish(html) {
-      var d = createDoc(title.slice(0, 120), C.sanitizeHtml(html));
+      var detailed = C.sanitizeHtmlDetailed(html);
+      if (detailed.truncated)
+        toast("Imported file was over the size limit — content was truncated.", true);
+      var d = createDoc(title.slice(0, 120), detailed.html);
       logActivity(d, me().short + " imported " + file.name);
       var saved = persist(); renderAll();
       if (saved) toast("Imported “" + file.name + "” as an editable document.");
@@ -4580,12 +5263,15 @@ body.focus-mode .paper{max-width:980px}
               return decode(new Uint8Array(out));
             });
           }
-          return Promise.resolve("");
+          return Promise.reject(new Error("unsupported compression"));
         }
         /* document + hyperlink rels + numbering, so lists and links survive */
         return Promise.all([readPart("word/document.xml"),
           readPart("word/_rels/document.xml.rels"), readPart("word/numbering.xml")])
-          .then(function (parts) { finish(C.docxXmlToHtml(parts[0], parts[1], parts[2])); })
+          .then(function (parts) {
+            if (!parts[0]) throw new Error("empty document part");
+            finish(C.docxXmlToHtml(parts[0], parts[1], parts[2]));
+          })
           .catch(function () {
             toast("That .docx could not be read safely here (too large or unsupported compression). Save it as .txt/.md/.html and import that instead.", true);
           });
@@ -4606,11 +5292,13 @@ body.focus-mode .paper{max-width:980px}
   $("exportBtn").addEventListener("click", function () {
     flushAll(); /* export includes the last typed characters + rename */
     var d = doc(); if (!d) return;
+    if (d.html.length > C.MAX_HTML_CHARS)
+      toast("Document is over the export size limit — the export will be truncated.", true);
     var md = "# " + d.title + "\n\n" + C.htmlToMd(d.html);
     var blob = new Blob([md], { type: "text/markdown" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = d.title.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() + ".md";
+    a.download = C.fileSlug(d.title) + ".md";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
     toast("Exported as Markdown.");
@@ -4621,7 +5309,7 @@ body.focus-mode .paper{max-width:980px}
     var blob = new Blob(["\ufeff" + C.buildDocHtml(d.title, d.html)], { type: "application/msword" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = d.title.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() + ".doc";
+    a.download = C.fileSlug(d.title) + ".doc";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
     toast("Exported Word-compatible .doc — opens in Word / Google Docs.");
@@ -4645,6 +5333,10 @@ body.focus-mode .paper{max-width:980px}
     if (d.linkRole !== $("linkRole").value) { d.linkRole = $("linkRole").value; touchDoc(d); }
     d.html = C.sanitizeHtml($("editor").innerHTML);
     var payload = C.encodeSharePayload(d, me().name, d.accessMode === "people" ? "viewer" : $("linkRole").value);
+    if (!payload) return toast("This document is private — no share link can be created.", true);
+    if ((d.comments || []).length > 50 || (d.suggestions || []).length > 50 ||
+        (d.allowedPeople || []).length > 50)
+      toast("Share link carries at most 50 comments/suggestions/people — extras stay in this browser. Use a sync file for everything.", true);
     var link = location.href.split("#")[0] + "#share=" + payload;
     if (link.length > 60000 && !window.confirm(
         "This share link is very long (" + Math.round(link.length / 1024) +
@@ -4669,11 +5361,11 @@ body.focus-mode .paper{max-width:980px}
     var data = res.data;
     var claimedEmail = "";
     if (data.accessMode === "people") {
-      claimedEmail = window.prompt("This document is shared with selected people. Enter your listed email to claim your role:") || "";
+      claimedEmail = window.prompt("This document is shared with selected people. Enter your listed email (or exact listed name) to claim your role. This is link-based access, not account verification:") || "";
     }
     var grantedRole = C.roleForLinkImport(data, claimedEmail);
     if (!grantedRole) {
-      setTimeout(function () { toast("This link does not grant access — it is private or your email is not on the selected-people list.", true); }, 400);
+      setTimeout(function () { toast("This link does not grant access — it is private or your email/name is not on the selected-people list.", true); }, 400);
       return false;
     }
     data.role = grantedRole;
@@ -4720,14 +5412,31 @@ body.focus-mode .paper{max-width:980px}
     var saved = persist(); renderAll(true);
     if (saved) toast(userById(target).name + " now has " + role + " access.");
   });
-  var pendingQuote = "";
+  var pendingQuote = "", pendingSuggestionOriginal = "", pendingSuggestionOccurrence = 0;
   function captureQuote() {
     var sel = window.getSelection();
     var text = sel ? sel.toString().trim() : "";
     if (text && sel.anchorNode && $("editor").contains(sel.anchorNode)) {
       pendingQuote = text.slice(0, 240);
+      pendingSuggestionOriginal = text; /* full, never silently truncated */
+      /* Occurrence index of this exact selection in the document text. */
+      pendingSuggestionOccurrence = 0;
+      try {
+        var range = sel.getRangeAt(0);
+        var before = document.createRange();
+        before.selectNodeContents($("editor"));
+        before.setEnd(range.startContainer, range.startOffset);
+        var beforeText = before.toString();
+        var at = 0;
+        while (true) {
+          var found = beforeText.indexOf(text, at);
+          if (found === -1) break;
+          pendingSuggestionOccurrence++; at = found + text.length;
+        }
+      } catch (e) {}
       $("commentQuote").hidden = false;
-      $("commentQuote").textContent = "“" + pendingQuote + "”";
+      $("commentQuote").textContent = "“" + pendingQuote + "”" +
+        (text.length > 240 ? " (quote shortened for display; comment anchor uses the first 240 characters)" : "");
     }
   }
   $("commentText").addEventListener("focus", captureQuote);
@@ -4792,16 +5501,25 @@ body.focus-mode .paper{max-width:980px}
     var text = $("aiOutput").value.trim(); if (!text) return toast("Run AI assist first.", true);
     var d = doc(); if (!d || !C.canEdit(d, state.currentUserId))
       return toast("You need editor access to change this document.", true);
-    /* Append means END of document, wherever the caret happens to be. */
+    if (state.settings && state.settings.reading)
+      return toast("Reading mode is on — turn it off to append.", true);
+    /* Append means END of document; insertHTML keeps undo alive. */
     flushAll();
-    $("editor").innerHTML = C.sanitizeHtml($("editor").innerHTML) +
-      "<p>" + C.escapeHtml(text).replace(/\n/g, "<br>") + "</p>";
-    queueSave(); if (flushSave()) toast("Appended at the end of the document.");
+    $("editor").focus();
+    var endRange = document.createRange();
+    endRange.selectNodeContents($("editor")); endRange.collapse(false);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(endRange);
+    document.execCommand("insertHTML", false,
+      "<p>" + C.escapeHtml(text).replace(/\n/g, "<br>") + "</p>");
+    queueSave(); saveSelection();
+    if (flushSave()) toast("Appended at the end of the document.");
   });
   $("aiReplaceBtn").addEventListener("click", function () {
     if (typeof suggestingMode !== "undefined" && suggestingMode)
       return toast("Suggesting mode is on — propose the change instead of editing directly.", true);
     var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return toast("You need editor access to change this document.", true);
+    if (state.settings && state.settings.reading)
+      return toast("Reading mode is on — turn it off to replace.", true);
     var text = $("aiOutput").value.trim(); if (!text) return toast("Run AI assist first.", true);
     restoreSelection();
     if (!window.getSelection().toString()) return toast("Select text in the document first, then replace.", true);
@@ -4825,6 +5543,10 @@ body.focus-mode .paper{max-width:980px}
         state.settings.focus = false;
         var saved = persist(); applySettings(); syncDrawers();
         if (saved) toast("Focus mode off.");
+      } else if (state.settings && state.settings.reading) {
+        state.settings.reading = false;
+        var saved2 = persist(); renderAll(true); applySettings();
+        if (saved2) toast("Reading mode off.");
       }
       return;
     }
@@ -4838,7 +5560,15 @@ body.focus-mode .paper{max-width:980px}
     }
     if (!mod || e.altKey) return;
     if (e.key.toLowerCase() === "s") { e.preventDefault(); saveSnapshot(); }
-    else if (e.key.toLowerCase() === "k") { e.preventDefault(); $("searchBox").focus(); $("searchBox").select(); }
+    else if (e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      if (window.innerWidth <= 720 || (state.settings && state.settings.focus)) {
+        document.body.classList.add("show-sidebar");
+        document.body.classList.remove("show-panel");
+        if (typeof syncDrawers === "function") syncDrawers();
+      }
+      $("searchBox").focus(); $("searchBox").select();
+    }
     else if (e.key.toLowerCase() === "f" || e.key.toLowerCase() === "h") {
       e.preventDefault(); $("findBar").classList.add("open"); $("findText").focus(); updateFindCount();
     }
@@ -4854,7 +5584,7 @@ body.focus-mode .paper{max-width:980px}
     d.linkRole = d.linkRole || "viewer"; d.allowedPeople = d.allowedPeople || [];
     d.comments = d.comments || []; d.versions = d.versions || []; d.activity = d.activity || [];
   });
-  var suggestingMode = false, lastEditLog = 0;
+  var suggestingMode = false, lastEditLog = 0, lastEditLogByDoc = {};
 
   /* --- templates gallery (12+) --- */
   Object.assign(TEMPLATES, {
@@ -4888,7 +5618,16 @@ body.focus-mode .paper{max-width:980px}
   $("templateGallery").innerHTML = '<div class="aigrid" style="margin-top:10px">' + Object.keys(TEMPLATES).map(function (k) {
     return '<button class="btn small" data-template="' + k + '">' + C.escapeHtml(TEMPLATE_LABELS[k] || k) + "</button>";
   }).join("") + "</div>";
-  $("templatesBtn").addEventListener("click", function () { $("templateGallery").hidden = !$("templateGallery").hidden; });
+  $("templatesBtn").setAttribute("aria-expanded", "false");
+  $("templatesBtn").addEventListener("click", function () {
+    var opening = $("templateGallery").hidden;
+    $("templateGallery").hidden = !opening;
+    $("templatesBtn").setAttribute("aria-expanded", opening ? "true" : "false");
+    if (opening) {
+      var first = $("templateGallery").querySelector("button");
+      if (first) first.focus();
+    } else $("templatesBtn").focus();
+  });
   Array.prototype.forEach.call(document.querySelectorAll("[data-template]"), function (btn) {
     btn.addEventListener("click", function () {
       var t = makeTemplate(btn.getAttribute("data-template"));
@@ -4914,6 +5653,9 @@ body.focus-mode .paper{max-width:980px}
     document.body.classList.toggle("reading-mode", !!st.reading);
     document.body.setAttribute("data-page", st.page || "cream");
     $("pageColorSel").value = st.page || "cream";
+    if ($("settingsPageSel")) $("settingsPageSel").value = st.page || "cream";
+    $("editor").dir = st.lang === "ur" ? "rtl" : "ltr";
+    $("docTitle").dir = "auto";
     $("focusBtn").classList.toggle("suggesting-on", !!st.focus);
     $("readingBtn").classList.toggle("suggesting-on", !!st.reading);
     $("focusBtn").setAttribute("aria-pressed", st.focus ? "true" : "false");
@@ -4954,6 +5696,9 @@ body.focus-mode .paper{max-width:980px}
     if (saved) toast(state.settings.reading ? "Reading mode — editing paused." : "Reading mode off.");
   });
   $("pageColorSel").addEventListener("change", function () {
+    state.settings.page = this.value; persist(); applySettings();
+  });
+  $("settingsPageSel").addEventListener("change", function () {
     state.settings.page = this.value; persist(); applySettings();
   });
   $("langBtn").addEventListener("click", function () {
@@ -4998,6 +5743,24 @@ body.focus-mode .paper{max-width:980px}
         document.contains(lastDrawerOpener)) lastDrawerOpener.focus();
   }
   window.addEventListener("resize", syncDrawers);
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Tab" || window.innerWidth > 1180) return;
+    var drawer = document.body.classList.contains("show-sidebar") ? $("sidebar")
+      : document.body.classList.contains("show-panel") ? $("sidePanel") : null;
+    if (!drawer) return;
+    var focusables = Array.prototype.filter.call(
+      drawer.querySelectorAll("button,input,select,textarea,[tabindex]"),
+      function (el) { return !el.disabled && el.offsetParent !== null; });
+    if (!focusables.length) return;
+    var first = focusables[0], last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault(); last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault(); first.focus();
+    } else if (!drawer.contains(document.activeElement)) {
+      e.preventDefault(); first.focus();
+    }
+  });
   $("mobileDocsBtn").addEventListener("click", function () {
     lastDrawerOpener = this;
     var focusMode = document.body.classList.contains("focus-mode");
@@ -5061,7 +5824,11 @@ body.focus-mode .paper{max-width:980px}
   function renderListsInner() {
     var view = $("viewFilter").value;
     var folders = {};
-    state.docs.forEach(function (d) { if (d.folder && C.canView(d, state.currentUserId)) folders[d.folder] = 1; });
+    state.docs.forEach(function (d) {
+      if (d.folder && C.canView(d, state.currentUserId) &&
+          !Object.keys(folders).some(function (f) { return C.foldCase(f) === C.foldCase(d.folder); }))
+        folders[d.folder] = 1;
+    });
     var currentFolder = $("folderFilter").value;
     $("folderFilter").innerHTML = '<option value="">All folders</option>' + Object.keys(folders).sort().map(function (f) {
       return '<option value="' + C.escapeHtml(f) + '"' + (f === currentFolder ? " selected" : "") + ">📁 " + C.escapeHtml(f) + "</option>";
@@ -5126,6 +5893,7 @@ body.focus-mode .paper{max-width:980px}
   };
   function toggleStar(id) {
     var d = state.docs.filter(function (x) { return x.id === id; })[0]; if (!d) return;
+    if (d.trashed) return toast("Trashed documents are read-only — restore it first.", true);
     d.starredBy = d.starredBy || {};
     if (d.starredBy[state.currentUserId]) delete d.starredBy[state.currentUserId];
     else d.starredBy[state.currentUserId] = true;
@@ -5223,27 +5991,32 @@ body.focus-mode .paper{max-width:980px}
         (cm.quote ? '<div class="quotebox">“' + C.escapeHtml(cm.quote) + '”</div>' : "") +
         '<div class="ctext" style="overflow-wrap:anywhere">' + C.escapeHtml(cm.text) + "</div></div></div>" +
         '<div style="margin-top:8px;display:flex;gap:6px">' +
-        (canResolve ? '<button class="btn small" data-focus-key="resolve:' + C.escapeHtml(cm.id || String(i)) + '" data-resolve="' + i + '">' + (cm.resolved ? "Reopen" : "Resolve") + "</button>" : "") +
-        (cm.authorId === state.currentUserId && canC ? '<button class="btn small danger" data-focus-key="delcomment:' + C.escapeHtml(cm.id || String(i)) + '" data-delcomment="' + i + '">Delete</button>' : "") +
+        (canResolve ? '<button class="btn small" data-focus-key="resolve:' + C.escapeHtml(cm.id || String(i)) + '" data-resolve="' + C.escapeHtml(cm.id || "") + '">' + (cm.resolved ? "Reopen" : "Resolve") + "</button>" : "") +
+        (cm.authorId === state.currentUserId && canC ? '<button class="btn small danger" data-focus-key="delcomment:' + C.escapeHtml(cm.id || String(i)) + '" data-delcomment="' + C.escapeHtml(cm.id || "") + '">Delete</button>' : "") +
         "</div></div>";
     }).join("") : '<div class="empty">No comments yet. Start the conversation below.</div>';
     Array.prototype.forEach.call(document.querySelectorAll("[data-resolve]"), function (el) {
       el.addEventListener("click", function () {
-        var cm = d.comments[+el.getAttribute("data-resolve")];
-        if (!C.canResolveComment(d, state.currentUserId, cm))
+        var fresh = doc(); if (!fresh) return;
+        var cm = (fresh.comments || []).filter(function (x) {
+          return x.id === el.getAttribute("data-resolve"); })[0];
+        if (!cm || !C.canResolveComment(fresh, state.currentUserId, cm))
           return toast("You cannot resolve this comment with your role.", true);
-        cm.resolved = !cm.resolved; touchDoc(d);
-        logActivity(d, me().short + (cm.resolved ? " resolved a comment" : " reopened a comment"));
+        cm.resolved = !cm.resolved; touchDoc(fresh);
+        logActivity(fresh, me().short + (cm.resolved ? " resolved a comment" : " reopened a comment"));
         persist(); renderComments(); renderAccess(); renderSaveState();
       });
     });
     Array.prototype.forEach.call(document.querySelectorAll("[data-delcomment]"), function (el) {
       el.addEventListener("click", function () {
-        var cm = d.comments[+el.getAttribute("data-delcomment")];
-        if (!C.canComment(d, state.currentUserId) || !cm || cm.authorId !== state.currentUserId)
+        var fresh = doc(); if (!fresh) return;
+        var idx = (fresh.comments || []).findIndex(function (x) {
+          return x.id === el.getAttribute("data-delcomment"); });
+        var cm = fresh.comments[idx];
+        if (!C.canComment(fresh, state.currentUserId) || !cm || cm.authorId !== state.currentUserId)
           return toast("Viewers cannot delete comments.", true);
-        d.comments.splice(+el.getAttribute("data-delcomment"), 1); touchDoc(d);
-        logActivity(d, me().short + " deleted a comment");
+        fresh.comments.splice(idx, 1); touchDoc(fresh);
+        logActivity(fresh, me().short + " deleted a comment");
         persist(); renderComments(); renderAccess(); renderSaveState();
       });
     });
@@ -5271,8 +6044,11 @@ body.focus-mode .paper{max-width:980px}
       return '<div class="card"><b>' + C.escapeHtml(v.label || "Manual snapshot") + '</b><div class="small">' +
         C.escapeHtml(v.title) + " · " + fmtTimeSec(v.ts) +
         (v.authorId ? " · by " + C.escapeHtml(userById(v.authorId).short) : "") +
-        " · " + C.countWords(v.html) + ' words</div><button class="btn small" style="margin-top:8px" data-restore="' + i +
-        '"' + (C.canEdit(d, state.currentUserId) ? "" : " disabled") + ">Restore this version</button></div>";
+        " · " + C.countWords(v.html) + ' words</div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">' +
+        '<button class="btn small" data-focus-key="restore-version:' + i + '" data-restore="' + i +
+        '"' + (C.canEdit(d, state.currentUserId) ? "" : " disabled") + ">Restore this version</button>" +
+        '<button class="btn small danger" data-focus-key="delete-version:' + i + '" data-delete-version="' + i +
+        '"' + (C.canEdit(d, state.currentUserId) ? "" : " disabled") + ">Delete</button></div></div>";
     }).join("") : '<div class="empty">No snapshots yet.<br>Press Ctrl+S to create one.</div>';
     var opts = versions.map(function (v, i) {
       return '<option value="' + i + '">' + C.escapeHtml(v.label || "Snapshot") + " · " + fmtTime(v.ts) + "</option>";
@@ -5362,9 +6138,13 @@ body.focus-mode .paper{max-width:980px}
       return '<div class="card"><b>' + C.escapeHtml(name) + '</b> <span class="small">' + fmtTime(sg.ts) + " · " + C.escapeHtml(sg.status) + "</span>" +
         '<div class="diff-del">− ' + C.escapeHtml(sg.original) + "</div>" +
         '<div class="diff-add">+ ' + C.escapeHtml(sg.proposed) + "</div>" +
-        (sg.status === "pending" && canE
-          ? '<div style="display:flex;gap:6px;margin-top:8px"><button class="btn small primary" data-focus-key="accept-sg:' + C.escapeHtml(sg.id) + '" data-accept-sg="' + C.escapeHtml(sg.id) + '">Accept</button>' +
-            '<button class="btn small danger" data-focus-key="reject-sg:' + C.escapeHtml(sg.id) + '" data-reject-sg="' + C.escapeHtml(sg.id) + '">Reject</button></div>'
+        (sg.status === "pending" && (canE || sg.authorId === state.currentUserId)
+          ? '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">' +
+            (canE ? '<button class="btn small primary" data-focus-key="accept-sg:' + C.escapeHtml(sg.id) + '" data-accept-sg="' + C.escapeHtml(sg.id) + '">Accept</button>' +
+            '<button class="btn small danger" data-focus-key="reject-sg:' + C.escapeHtml(sg.id) + '" data-reject-sg="' + C.escapeHtml(sg.id) + '">Reject</button>' : "") +
+            (sg.authorId === state.currentUserId
+              ? '<button class="btn small" data-focus-key="withdraw-sg:' + C.escapeHtml(sg.id) + '" data-withdraw-sg="' + C.escapeHtml(sg.id) + '">Withdraw</button>' : "") +
+            "</div>"
           : sg.status === "pending" ? '<p class="hint">Waiting for the owner or an editor.</p>' : "") +
         "</div>";
     }).join("") : '<div class="empty">No suggestions yet.</div>';
@@ -5383,11 +6163,24 @@ body.focus-mode .paper{max-width:980px}
       });
     });
   }
+  document.addEventListener("click", function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest("[data-withdraw-sg]") : null;
+    if (!btn) return;
+    var fresh = doc(); if (!fresh) return;
+    var res = C.withdrawSuggestion(fresh, state.currentUserId,
+      btn.getAttribute("data-withdraw-sg"), Date.now());
+    if (!res.ok) return toast(res.error, true);
+    logActivity(fresh, me().short + " withdrew a suggestion");
+    var saved = persist(); renderSuggestions(); renderAccess();
+    if (saved) toast("Suggestion withdrawn.");
+  });
   $("addSuggestBtn").addEventListener("click", function () {
     var d = doc(); if (!d) return;
     captureQuote();
-    var original = pendingQuote || (window.getSelection() ? window.getSelection().toString().trim() : "");
-    var res = C.createSuggestion(d, state.currentUserId, original, $("suggestText").value, Date.now(), uid());
+    var original = pendingSuggestionOriginal ||
+      (window.getSelection() ? window.getSelection().toString().trim() : "");
+    var res = C.createSuggestion(d, state.currentUserId, original, $("suggestText").value,
+      Date.now(), uid(), pendingSuggestionOccurrence);
     if (!res.ok) return toast(res.error, true);
     res.suggestion.authorName = me().name;
     logActivity(d, me().short + " suggested a change");
@@ -5422,6 +6215,18 @@ body.focus-mode .paper{max-width:980px}
     if (suggestingMode || state.settings.reading) $("editor").contentEditable = "false";
     $("saveBtn").disabled = !C.canEdit(d, state.currentUserId);
     $("deleteBtn").disabled = d.ownerId !== state.currentUserId;
+    /* Commenters can suggest even though the toolbar is otherwise
+       read-only for them; trashed docs disable everything mutating. */
+    $("suggestModeBtn").disabled = !C.canComment(d, state.currentUserId);
+    $("voiceBtn").disabled = !C.canEdit(d, state.currentUserId) || state.settings.reading;
+    $("voiceLang").disabled = $("voiceBtn").disabled;
+    if (d.trashed) {
+      ["namedVersionBtn", "versionName", "deleteAutoBtn", "applyOrgBtn",
+       "folderInput", "tagInput", "starBtn", "duplicateBtn"].forEach(function (id) {
+        if ($(id)) $(id).disabled = true; });
+      $("readonlyNote").style.display = "block";
+      $("readonlyRole").textContent = "trashed (read-only)";
+    }
     renderDocActions(); renderSuggestions(); applySettings();
     if (suggestingMode || state.settings.reading) $("editor").contentEditable = "false";
   };
@@ -5442,8 +6247,8 @@ body.focus-mode .paper{max-width:980px}
     var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return;
     d._snapshotAuthor = state.currentUserId;
     var now = Date.now();
-    if (now - lastEditLog > 60000) {
-      lastEditLog = now;
+    if (now - (lastEditLogByDoc[d.id] || 0) > 60000) {
+      lastEditLogByDoc[d.id] = now; lastEditLog = now;
       logActivity(d, me().short + " edited this document");
       setTimeout(renderAccess, 700);
     }
@@ -5470,6 +6275,9 @@ body.focus-mode .paper{max-width:980px}
     recognition.lang = $("voiceLang").value;
     recognition.interimResults = true; recognition.continuous = true;
     var finalText = "";
+    var voiceDocId = d.id, voiceUserId = state.currentUserId;
+    saveSelection();
+    var voiceRange = savedRange ? savedRange.cloneRange() : null;
     recognition.onresult = function (event) {
       for (var i = event.resultIndex; i < event.results.length; i++)
         if (event.results[i].isFinal) finalText += event.results[i][0].transcript + " ";
@@ -5488,6 +6296,14 @@ body.focus-mode .paper{max-width:980px}
       $("voiceBtn").classList.remove("voice-on");
       $("voiceBtn").setAttribute("aria-pressed", "false"); $("typing").textContent = "";
       if (finalText.trim()) {
+        if (!doc() || doc().id !== voiceDocId ||
+            state.currentUserId !== voiceUserId || !C.canEdit(doc(), state.currentUserId)) {
+          $("aiOutput").value = finalText.trim();
+          toast("Document changed while listening — voice text was NOT inserted into the wrong document. It is in the AI assist box to copy.", true);
+          recognition = null; return;
+        }
+        if (voiceRange && voiceRange.startContainer.isConnected &&
+            $("editor").contains(voiceRange.startContainer)) savedRange = voiceRange;
         var rtl = /^ur/.test(recognition.lang || "");
         var inserted = insertHtmlAtCaret(rtl ? '<span dir="rtl">' + C.escapeHtml(finalText.trim()) + "</span> "
           : C.escapeHtml(finalText.trim()) + " ");
@@ -5510,21 +6326,26 @@ body.focus-mode .paper{max-width:980px}
     var mode = d.accessMode || "private";
     Array.prototype.forEach.call(document.querySelectorAll('input[name="accessMode"]'), function (r) {
       r.checked = r.value === mode;
-      r.disabled = !C.canShare(d, state.currentUserId);
+      r.disabled = !C.canShare(d, state.currentUserId) || d.trashed;
     });
     $("linkRole").value = d.linkRole || "viewer";
-    $("copyLinkBtn").disabled = mode === "private" || !C.canShare(d, state.currentUserId);
-    $("linkRole").disabled = !C.canShare(d, state.currentUserId);
+    $("copyLinkBtn").disabled = mode === "private" || !C.canShare(d, state.currentUserId) || d.trashed;
+    $("linkRole").disabled = !C.canShare(d, state.currentUserId) || d.trashed;
+    $("shareBtn").disabled = !C.canShare(d, state.currentUserId) || d.trashed;
+    $("shareUser").disabled = d.trashed; $("shareRole").disabled = d.trashed;
     $("accessModeNote").textContent =
       mode === "private" ? "Private: only the owner can open this document here, and no new share link can be copied." :
       mode === "people" ? "Only the selected people below are intended to open the link, each with their listed role." :
       "Anyone holding the link can open it with the link role chosen below.";
-    var canManage = C.canShare(d, state.currentUserId);
+    var canManage = C.canShare(d, state.currentUserId) && !d.trashed;
     $("addPersonBtn").disabled = !canManage;
+    ["personName", "personEmail", "personRole"].forEach(function (id) {
+      if ($(id)) $(id).disabled = !canManage; });
     $("allowedPeopleList").innerHTML = (d.allowedPeople || []).length ? d.allowedPeople.map(function (person) {
       var key = person.email || person.name;
-      return '<div class="card"><div class="row"><div class="grow"><b>' + C.escapeHtml(person.name || person.email) + "</b>" +
-        (person.email ? '<div class="small">' + C.escapeHtml(person.email) + "</div>" : "") +
+      return '<div class="card"><div class="row"><div class="grow"><b>' +
+        C.escapeHtml(person.name || (canManage ? person.email : "Selected person")) + "</b>" +
+        (person.email && canManage ? '<div class="small">' + C.escapeHtml(person.email) + "</div>" : "") +
         '<div class="small">Role: ' + C.escapeHtml(person.role) + "</div></div>" +
         (canManage ? '<button class="btn small danger" data-focus-key="remove-person:' + C.escapeHtml(key) + '" data-remove-person="' + C.escapeHtml(key) + '">Revoke</button>' : "") +
         "</div></div>";
@@ -5545,9 +6366,12 @@ body.focus-mode .paper{max-width:980px}
     r.addEventListener("change", function () {
       flushAll();
       var d = doc(); if (!d) return;
+      var formerShares = Object.keys(d.shares || {});
       var res = C.setAccessMode(d, state.currentUserId, r.value, $("linkRole").value);
       if (!res.ok) { renderSharingModes(); return toast(res.error, true); }
       logActivity(d, me().short + " set access to " + r.value);
+      if (r.value === "private" && typeof notifyUsers === "function")
+        notifyUsers(formerShares, "“" + d.title + "” was made private — your access was removed", d.id);
       var saved = persist(); renderAccess(); renderEditor();
       if (saved) toast(r.value === "private" ? "Document is private — share link off." :
         r.value === "people" ? "Only selected people mode on." : "Anyone-with-the-link mode on.");
@@ -5568,7 +6392,8 @@ body.focus-mode .paper{max-width:980px}
     logActivity(d, me().short + " added " + (res.person.name || res.person.email) + " (" + res.person.role + ") to the access list");
     $("personName").value = ""; $("personEmail").value = "";
     var saved = persist(); renderAccess();
-    if (saved) toast("Person added with " + res.person.role + " access.");
+    if (saved) toast("Person added with " + res.person.role + " access." +
+      (res.warning ? " " + res.warning : ""), !!res.warning);
   });
   /* Owner transfer through the seeded-user share control */
   $("shareBtn").addEventListener("click", function () {
@@ -5597,7 +6422,8 @@ body.focus-mode .paper{max-width:980px}
     var docs = forPeer
       ? C.filterDocs(state.docs, state.currentUserId, "", { includeTrash: true })
       : state.docs;
-    var bundle = C.buildSyncBundle(docs, state.users, Date.now(), state.tombstones);
+    var bundle = C.buildSyncBundle(docs, state.users, Date.now(), state.tombstones,
+      state.generation | 0, forPeer ? state.currentUserId : null);
     return { type: "state", tabId: tabId, ts: Date.now(), bundle: bundle };
   }
   function hasUnsavedLocal(d) {
@@ -5614,16 +6440,24 @@ body.focus-mode .paper{max-width:980px}
        never silently lost with the access change (C9). */
     var recovered = 0;
     var tombstoned = {};
-    (parsed.bundle.tombstones || []).forEach(function (t) { tombstoned[t.id] = t.deletedAt; });
+    (parsed.bundle.tombstones || []).forEach(function (t) {
+      tombstoned[t.id] = t.deletedAt;
+      if (t.ownerId) tombstoned[t.id + ":owner"] = t.ownerId;
+    });
     state.docs.slice().forEach(function (local) {
       if (!hasUnsavedLocal(local)) return;
-      if (local.ownerId === state.currentUserId) return;
       var incoming = (parsed.bundle.docs || []).filter(function (x) {
         return x.id === local.id; })[0];
       var lostAccess = incoming && C.roleOf(local, state.currentUserId) &&
         !C.roleOf(incoming, state.currentUserId);
-      var deleted = tombstoned[local.id] && tombstoned[local.id] >= (local.updated || 0);
-      if (!lostAccess && !deleted) return;
+      /* Downgrade editor->viewer/commenter or incoming trash while this
+         tab has unsaved typing: preserve it as a recovered copy too. */
+      var downgraded = incoming && C.canEdit(local, state.currentUserId) &&
+        !C.canEdit(incoming, state.currentUserId);
+      var deleted = tombstoned[local.id] && tombstoned[local.id] >= (local.updated || 0) &&
+        (!tombstoned[local.id + ":owner"] || tombstoned[local.id + ":owner"] === local.ownerId);
+      if (!lostAccess && !downgraded && !deleted) return;
+      if (local.ownerId === state.currentUserId && !deleted) return;
       var liveHtml = local.html, liveTitle = local.title;
       if (pendingSave && pendingSave.id === local.id) liveHtml = C.sanitizeHtml(pendingSave.html);
       if (state.selectedId === local.id && document.activeElement === $("editor"))
@@ -5651,20 +6485,74 @@ body.focus-mode .paper{max-width:980px}
   function applySyncBundle(bundle, sourceLabel) {
     var parsed = C.parseSyncBundle(bundle);
     if (!parsed.ok) return parsed;
+    if (parsed.warnings && parsed.warnings.length && sourceLabel === "file")
+      setTimeout(function () { toast("Sync import note: " + parsed.warnings.join("; ") + ".", true); }, 0);
+    /* Generation epoch from a trusted same-browser source replaces the
+       world (restore/start-fresh); stale docs must not merge back. */
+    if ((sourceLabel === "tab" || sourceLabel === "storage") &&
+        (parsed.bundle.generation | 0) !== (state.generation | 0)) {
+      state.generation = parsed.bundle.generation | 0;
+      state.docs = parsed.bundle.docs;
+      state.tombstones = parsed.bundle.tombstones || [];
+      pendingSave = null; pendingRename = null;
+      lastSeenSync = {}; lastSeenDocs = {};
+      state.docs.forEach(function (d) {
+        d.folder = d.folder || ""; d.tags = d.tags || []; d.starredBy = d.starredBy || {};
+        d.suggestions = d.suggestions || []; d.allowedPeople = d.allowedPeople || [];
+        d.comments = d.comments || []; d.versions = d.versions || []; d.activity = d.activity || [];
+        lastSeenSync[d.id] = C.docFingerprint(d);
+        lastSeenDocs[d.id] = C.baselineOf(d);
+      });
+      ensureSelection();
+      var genSaved = persist({ quiet: true });
+      renderAll(); applySettings();
+      toast("Documents were restored/reset in another tab — this tab reloaded that state.", true);
+      return { ok: true, added: 0, updated: state.docs.length, skipped: 0,
+        recovered: 0, saved: genSaved, source: sourceLabel, generationReset: true };
+    }
+    /* Ownership transfer from an untrusted source needs explicit confirm. */
+    var allowOwnership = [];
+    if (sourceLabel === "file" || sourceLabel === "webrtc") {
+      parsed.bundle.docs.forEach(function (incoming) {
+        var local = state.docs.filter(function (d) { return d.id === incoming.id; })[0];
+        if (local && incoming.ownerId !== local.ownerId) {
+          if (window.confirm("Sync wants to transfer ownership of “" + local.title +
+              "” from " + userById(local.ownerId).name + " to " +
+              userById(incoming.ownerId).name + ". Allow this transfer?"))
+            allowOwnership.push(incoming.id);
+        }
+      });
+    } else {
+      allowOwnership = parsed.bundle.docs.map(function (d) { return d.id; });
+    }
     var recoveredCopies = preserveRevokedUnsaved(parsed);
     (parsed.bundle.users || []).forEach(function (u) {
       if (!state.users.some(function (x) { return x.id === u.id; })) state.users.push(u);
     });
-    var merged = C.mergeDocs(state.docs, parsed.bundle.docs);
+    var merged = C.mergeDocs(state.docs, parsed.bundle.docs,
+      { allowOwnershipChange: allowOwnership });
     state.docs = merged.docs;
+    if (merged.blockedOwnership && merged.blockedOwnership.length)
+      setTimeout(function () {
+        toast("Ownership change blocked for " + merged.blockedOwnership.length +
+          " document(s) — sync cannot hijack ownership without your confirmation.", true);
+      }, 0);
     var incomingTombstones = parsed.bundle.tombstones || [];
+    var tombBefore = JSON.stringify(C.cleanTombstones(state.tombstones || []));
     state.tombstones = C.cleanTombstones((state.tombstones || []).concat(incomingTombstones));
-    incomingTombstones.forEach(function (t) {
-      state.docs = state.docs.filter(function (d) {
-        if (d.id !== t.id || (d.updated || 0) > (t.deletedAt || 0)) return true;
-        return hasUnsavedLocal(d) && d.ownerId === state.currentUserId;
-      });
+    var tombChanged = JSON.stringify(state.tombstones) !== tombBefore;
+    var trustedTomb = sourceLabel === "tab" || sourceLabel === "storage";
+    var tombResult = C.applyTombstones(state.docs, incomingTombstones, trustedTomb);
+    /* Unsaved own work survives a tombstone as a recovered copy (above);
+       the original still deletes only with owner authorization. */
+    state.docs = tombResult.docs.filter(function (d) {
+      return !(tombResult.deleted.indexOf(d.id) !== -1);
     });
+    if (tombResult.blocked.length)
+      setTimeout(function () {
+        toast("Delete request blocked for " + tombResult.blocked.length +
+          " document(s) — only the owner's delete is honoured.", true);
+      }, 0);
     state.docs.forEach(function (d) {
       d.folder = d.folder || ""; d.tags = d.tags || []; d.starredBy = d.starredBy || {};
       d.suggestions = d.suggestions || []; d.allowedPeople = d.allowedPeople || [];
@@ -5674,7 +6562,8 @@ body.focus-mode .paper{max-width:980px}
     C.pruneGlobalVersions(state.docs);
     ensureSelection();
     var saved = true;
-    if (merged.added || merged.updated || incomingTombstones.length || recoveredCopies) {
+    if (merged.added || merged.updated || tombResult.deleted.length ||
+        tombChanged || recoveredCopies) {
       applyingRemote = true;
       /* Sync writes go through persist(): quota failure is never silent
          and never broadcast as saved (C3). */
@@ -5690,7 +6579,8 @@ body.focus-mode .paper{max-width:980px}
     if (!editing) renderEditor();
     renderMeta(); renderStorage(); renderSaveState();
     return { ok: true, added: merged.added, updated: merged.updated,
-      skipped: merged.skipped, recovered: recoveredCopies, saved: saved, source: sourceLabel };
+      skipped: merged.skipped, recovered: recoveredCopies, saved: saved,
+      deleted: tombResult.deleted.length, source: sourceLabel };
   }
   function broadcastSync() {
     if (applyingRemote) return;
@@ -5742,12 +6632,14 @@ body.focus-mode .paper{max-width:980px}
       return;
     }
     if (remote && remote.docs) applySyncBundle(
-      C.buildSyncBundle(remote.docs, remote.users, Date.now(), remote.tombstones), "storage");
+      C.buildSyncBundle(remote.docs, remote.users, Date.now(), remote.tombstones,
+        remote.generation | 0), "storage");
   });
   $("exportSyncBtn").addEventListener("click", function () {
     flushAll();
     var visible = C.filterDocs(state.docs, state.currentUserId, "", { includeTrash: true });
-    var bundle = C.buildSyncBundle(visible, state.users, Date.now(), state.tombstones || []);
+    var bundle = C.buildSyncBundle(visible, state.users, Date.now(), state.tombstones || [],
+      state.generation | 0, state.currentUserId);
     var blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "ajaia-docs-sync.json";
@@ -5885,25 +6777,29 @@ body.focus-mode .paper{max-width:980px}
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
   }
-  function fileSlug(d) {
-    return (d.title.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "document");
-  }
+  function fileSlug(d) { return C.fileSlug(d.title); }
   /* exports TXT / HTML / DOCX */
   $("exportTxtBtn").addEventListener("click", function () {
     flushAll(); /* export includes the last typed characters + rename */
     var d = doc(); if (!d) return;
+    if (d.html.length > C.MAX_HTML_CHARS)
+      toast("Document is over the export size limit — the export will be truncated.", true);
     downloadBlob(new Blob([C.htmlToText(d.title, d.html)], { type: "text/plain" }), fileSlug(d) + ".txt");
     toast("Exported as plain text.");
   });
   $("exportHtmlBtn").addEventListener("click", function () {
     flushAll(); /* export includes the last typed characters + rename */
     var d = doc(); if (!d) return;
+    if (d.html.length > C.MAX_HTML_CHARS)
+      toast("Document is over the export size limit — the export will be truncated.", true);
     downloadBlob(new Blob([C.buildStandaloneHtml(d.title, d.html)], { type: "text/html" }), fileSlug(d) + ".html");
     toast("Exported as standalone HTML.");
   });
   $("exportDocxBtn").addEventListener("click", function () {
     flushAll(); /* export includes the last typed characters + rename */
     var d = doc(); if (!d) return;
+    if (d.html.length > C.MAX_HTML_CHARS)
+      toast("Document is over the export size limit — the export will be truncated.", true);
     downloadBlob(new Blob([C.buildDocx(d.title, d.html)],
       { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), fileSlug(d) + ".docx");
     toast("Exported real .docx — opens in Word / Google Docs.");
@@ -5934,7 +6830,7 @@ body.focus-mode .paper{max-width:980px}
     var before = node.textContent.slice(0, offset);
     var block = caretBlock();
     var blockText = block ? block.textContent : "";
-    var sc = C.markdownShortcut(blockText === before ? before : before.slice(-80));
+    var sc = C.markdownShortcut(blockText === before ? before : before.slice(-2000));
     if (!sc) return;
     function deleteChars(n) {
       var r = document.createRange();
@@ -5947,7 +6843,14 @@ body.focus-mode .paper{max-width:980px}
       if (sc.type === "heading") applyBlockStyle("h" + sc.level);
       else if (sc.type === "quote") applyBlockStyle("blockquote");
       else if (sc.type === "bullet") exec("insertUnorderedList");
-      else if (sc.type === "numbered") exec("insertOrderedList");
+      else if (sc.type === "numbered") {
+        exec("insertOrderedList");
+        if (sc.start > 1) {
+          var liNow = listItemAtCaret();
+          var olNow = liNow && liNow.closest ? liNow.closest("ol") : null;
+          if (olNow) olNow.setAttribute("start", String(sc.start));
+        }
+      }
       else insertHtmlAtCaret("<hr><p></p>");
       queueSave(); return;
     }
@@ -5985,8 +6888,11 @@ body.focus-mode .paper{max-width:980px}
       var res = C.parseBackup(String(reader.result || ""));
       if (!res.ok) return toast(res.error, true);
       var b = res.backup;
-      if (!window.confirm("Restore backup (" + b.docs.length + " documents owned by the exporting user)? WARNING: this REPLACES all documents currently in this browser, including other people's. Export your own backup first if you need them."))
+      if (!window.confirm("Restore backup (" + b.docs.length + " documents owned by the exporting user" +
+          (res.droppedDocs ? "; " + res.droppedDocs + " unreadable document(s) in the file will be skipped" : "") +
+          ")? WARNING: this REPLACES all documents currently in this browser, including other people's. Export your own backup first if you need them."))
         return;
+      state.generation = Math.max(state.generation | 0, b.generation | 0) + 1;
       state.docs = b.docs; state.users = b.users;
       state.settings = Object.assign({}, state.settings, b.settings || {});
       state.tombstones = b.tombstones || []; state.notifications = b.notifications || [];
@@ -6007,7 +6913,8 @@ body.focus-mode .paper{max-width:980px}
       var restoredOk = persist({ replaceAll: true });
       renderAll(); applySettings(); applySpellcheck(); renderNotifications();
       toast(restoredOk
-        ? "Backup restored: " + b.docs.length + " document(s) with comments, shares and snapshots."
+        ? "Backup restored: " + b.docs.length + " document(s) with comments, shares and snapshots." +
+          (res.droppedDocs ? " " + res.droppedDocs + " unreadable document(s) were skipped." : "")
         : "Backup opened but could NOT be saved — storage is full. Export documents to keep them safe.", !restoredOk);
     };
     reader.readAsText(file);
@@ -6028,10 +6935,19 @@ body.focus-mode .paper{max-width:980px}
     });
     persist(); renderNotifications(); renderSaveState();
   });
+  function notifyUsers(ids, text, docId) {
+    (ids || []).filter(function (id, idx, arr) {
+      return id && id !== state.currentUserId && arr.indexOf(id) === idx;
+    }).forEach(function (id) {
+      state.notifications.unshift(C.makeNotification(id, text, docId, Date.now(), uid()));
+    });
+    if (state.notifications.length > 100) state.notifications.length = 100;
+    renderNotifications();
+  }
   var origLogActivity = logActivity;
   logActivity = function (d, text) {
     origLogActivity(d, text);
-    if (!d || !/(shared|comment|replied|suggest|accepted|rejected|revoked|access|transferred|resolved|reopened|restored|duplicated)/i.test(text)) return;
+    if (!d || !/(shared|comment|replied|suggest|accepted|rejected|revoked|access|transferred|resolved|reopened|restored|duplicated|trash|private)/i.test(text)) return;
     var recipients = [d.ownerId].concat(Object.keys(d.shares || {}))
       .filter(function (id, idx, arr) { return id !== state.currentUserId && arr.indexOf(id) === idx; });
     recipients.forEach(function (id) {
@@ -6120,6 +7036,18 @@ body.focus-mode .paper{max-width:980px}
        the selected doc before conflict detection, and remember it so the
        merge cannot silently wipe what is on screen. */
     var unsaved = null, sel = doc();
+    /* Pending typing/rename for ANY document counts as a local change:
+       fold it into that document before conflict detection so sync can
+       never silently overwrite or drop it. */
+    if (pendingSave) {
+      var psDoc = state.docs.filter(function (d) { return d.id === pendingSave.id; })[0];
+      if (psDoc) { psDoc.html = C.sanitizeHtml(pendingSave.html); psDoc._localDirty = true; }
+    }
+    if (pendingRename) {
+      var prDoc = state.docs.filter(function (d) { return d.id === pendingRename.docId; })[0];
+      var prValid = C.validateTitle(pendingRename.title);
+      if (prDoc && prValid.ok) { prDoc.title = prValid.value; prDoc._localDirty = true; }
+    }
     if (sel && pendingRename && pendingRename.docId === sel.id)
       sel._localDirty = true;
     if (sel && document.activeElement === $("editor") && C.canEdit(sel, state.currentUserId)) {
@@ -6174,13 +7102,18 @@ body.focus-mode .paper{max-width:980px}
       $("editor").innerHTML = unsaved.html;
       queueSave();
     }
-    state.docs.forEach(function (d) {
-      if (!unsaved || d.id !== unsaved.id) {
-        lastSeenSync[d.id] = C.docFingerprint(d);
-        lastSeenDocs[d.id] = C.baselineOf(d);
-        d._localDirty = false;
-      }
-    });
+    if (res && res.saved !== false) {
+      state.docs.forEach(function (d) {
+        var hasPending = (pendingSave && pendingSave.id === d.id) ||
+          (pendingRename && pendingRename.docId === d.id) ||
+          (unsaved && unsaved.id === d.id);
+        if (!hasPending) {
+          lastSeenSync[d.id] = C.docFingerprint(d);
+          lastSeenDocs[d.id] = C.baselineOf(d);
+          d._localDirty = false;
+        }
+      });
+    }
     renderNotifications();
     return res;
   };
@@ -6211,6 +7144,7 @@ body.focus-mode .paper{max-width:980px}
     toast("Quarantined data downloaded. The stored copy is still untouched.");
   });
   $("recoveryKeepBtn").addEventListener("click", function () {
+    state.generation = (state.generation | 0) + 1;
     var saved = persist({ replaceAll: true });
     if (saved) {
       $("recoveryBanner").classList.remove("show");
@@ -6220,7 +7154,9 @@ body.focus-mode .paper{max-width:980px}
   });
   $("recoveryFreshBtn").addEventListener("click", function () {
     if (!window.confirm("Start fresh? This replaces the corrupt stored data with the sample documents. The quarantined original stays under a backup key.")) return;
+    var oldGeneration = state.generation | 0;
     state = seed();
+    state.generation = oldGeneration + 1;
     state.settings = C.cleanSettings(state.settings);
     pendingSave = null; pendingRename = null; lastSeenSync = {}; lastSeenDocs = {};
     state.docs.forEach(function (d) {

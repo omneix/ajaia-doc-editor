@@ -84,7 +84,7 @@ check("markdown import converts structure", () => {
   assert.match(out, /<i>italic<\/i>/);
   assert.match(out, /<ul>[\s\S]*<li>one<\/li>[\s\S]*<\/ul>/);
   assert.match(out, /<ol>[\s\S]*<li>first<\/li>[\s\S]*<\/ol>/);
-  assert.match(out, /<blockquote>quote<\/blockquote>/);
+  assert.match(out, /<blockquote><p>quote<\/p><\/blockquote>/);
 });
 check("markdown import escapes raw HTML (no injection)", () => {
   const out = C.mdToHtml("Hi <script>alert(1)</script>");
@@ -573,6 +573,8 @@ check("audit critical: duplicate viewer/commenter banned, copy starts private", 
   assert.equal(C.canDuplicate(d, "ahmed"), false);
   assert.equal(C.canDuplicate(d, "sara"), false);
   assert.equal(C.duplicateDoc(d, "d2", 100, "ahmed"), null);
+  assert.equal(C.duplicateDoc(d, "d2b", 100, "ed"), null, "trashed doc is read-only, even for editors");
+  d.trashed = false;
   const copy = C.duplicateDoc(d, "d3", 100, "ed");
   assert.equal(copy.ownerId, "ed");
   assert.equal(copy.accessMode, "private"); assert.deepEqual(copy.allowedPeople, []);
@@ -607,7 +609,13 @@ check("audit critical: sync metadata XSS validated in cleanSyncDoc + render esca
     starredBy: { 'x"': true, sara: true },
     suggestions: [{ id: 's"><svg', original: "a", proposed: "b", status: "pwned", authorId: '"><x' }],
     comments: [{ id: "c1", authorId: "sara", text: "hi", replies: [{ authorId: "bilal", text: "yo" }] }] });
-  assert.equal(clean.accessMode, "private"); assert.equal(clean.linkRole, "viewer");
+  assert.equal(clean.accessMode, "people", "invalid mode with shares infers people, shares preserved");
+  assert.equal(clean.linkRole, "viewer");
+  const priv = C.cleanSyncDoc({ id: "d2", ownerId: "bilal", title: "t", html: "<p>x</p>",
+    accessMode: "private", shares: { ahmed: "editor" },
+    allowedPeople: [{ name: "A", email: "a@b.c", role: "editor" }] });
+  assert.deepEqual(priv.shares, {}, "private invariant strips shares");
+  assert.deepEqual(priv.allowedPeople, [], "private invariant strips people");
   assert.deepEqual(clean.shares, { ahmed: "viewer" });
   assert.deepEqual(clean.starredBy, { sara: true });
   assert.equal(clean.suggestions[0].status, "pending");
@@ -909,9 +917,13 @@ check("checker C5 fingerprint metadata + divergent older incoming preserved", ()
   assert.match(merged.docs[0].versions[0].label, /Recovered conflict copy/,
     "older incoming preserved in local History, exempt from prune");
   assert.equal(merged.docs[0].versions[0].html, "<p>base</p>");
-  /* sequential descendant is plain sync, not conflict */
+  /* Sequential descendant is plain sync ONLY when local == baseline
+     (true ancestry). Higher revision alone never exempts concurrency. */
   const descendant = { ...local, html: "<p>next</p>", revision: 4, updated: 400 };
-  assert.equal(C.detectConflicts([local], [descendant], seen).length, 0);
+  assert.equal(C.detectConflicts([local], [descendant],
+    { d1: C.docFingerprint(local) }).length, 0, "local==baseline descendant = plain sync");
+  assert.equal(C.detectConflicts([local], [descendant], seen).length, 1,
+    "both diverged from baseline = conflict despite higher revision");
   /* revision ordering beats clock skew in merge */
   const skewed = C.mergeDocs(
     [{ id: "d1", title: "A", html: "<p>a</p>", ownerId: "bilal", shares: {}, revision: 5, updated: 100 }],
@@ -1091,6 +1103,238 @@ check("checker hardening: https/mailto links, image allowlist, CSS clamp, initia
   assert.ok(html.includes("cm.authorId === state.currentUserId && canC"),
     "viewer Delete comment button hidden");
   assert.ok(html.includes("An undo toast must never overwrite a persist error"));
+});
+
+/* ===== 5-checker round regression tests ===== */
+check("5chk critical: ancestry conflict, no revision exemption, recovered mandatory", () => {
+  const base = { id: "d1", title: "Doc", html: "<p>base</p>", ownerId: "bilal", shares: {},
+    revision: 2, updated: 200, versions: [], comments: [], activity: [] };
+  const seen = { d1: C.docFingerprint(base) };
+  const local = { ...base, html: "<p>mine</p>", revision: 3, updated: 300, versions: [] };
+  const incoming = { ...base, html: "<p>theirs</p>", revision: 9, updated: 900, versions: [] };
+  const conflicts = C.detectConflicts([local], [incoming], seen);
+  assert.equal(conflicts.length, 1, "higher revision does not exempt concurrent edit");
+  C.preserveConflictCopies([incoming], conflicts, 1000, [local]);
+  assert.equal(incoming.versions[0].html, "<p>mine</p>", "loser preserved as recovered copy");
+  C.preserveConflictCopies([incoming], conflicts, 1001, [local]);
+  assert.equal(incoming.versions.length, 1, "recovered copy deduped");
+  assert.ok(html.includes("pendingBaselineDocs"), "baseline only after successful persist");
+  assert.ok(html.includes("Pending typing/rename for ANY document"));
+});
+check("5chk critical: ownership hijack + tombstone authorization + crafted revision", () => {
+  const local = [{ id: "d1", title: "Mine", html: "<p>x</p>", ownerId: "bilal",
+    shares: {}, revision: 3, updated: 300 }];
+  const hijack = C.mergeDocs(local, [{ id: "d1", title: "Hijacked", html: "<p>y</p>",
+    ownerId: "mallory", shares: {}, revision: 4, updated: 400 }]);
+  assert.equal(hijack.docs[0].ownerId, "bilal", "owner cannot be hijacked by sync");
+  assert.deepEqual(hijack.blockedOwnership, ["d1"]);
+  const allowed = C.mergeDocs(local, [{ id: "d1", title: "Transferred", html: "<p>y</p>",
+    ownerId: "sara", shares: { bilal: "editor" }, revision: 4, updated: 400 }],
+    { allowOwnershipChange: ["d1"] });
+  assert.equal(allowed.docs[0].ownerId, "sara", "confirmed transfer works");
+  const crafted = C.mergeDocs(local, [{ id: "d1", title: "Crafted", html: "<p>z</p>",
+    ownerId: "bilal", shares: {}, revision: 999999999, updated: 400 }]);
+  assert.ok(crafted.docs[0].revision <= 4, "crafted revision clamped");
+  const docs = [{ id: "d1", ownerId: "bilal", updated: 100 }, { id: "d2", ownerId: "sara", updated: 100 }];
+  const t = C.applyTombstones(docs, [
+    { id: "d1", deletedAt: 200, ownerId: "mallory" },
+    { id: "d2", deletedAt: 200, ownerId: "sara" }], false);
+  assert.deepEqual(t.deleted, ["d2"]); assert.deepEqual(t.blocked, ["d1"]);
+  const legacy = C.applyTombstones(docs, [{ id: "d1", deletedAt: 200 }], false);
+  assert.deepEqual(legacy.deleted, [], "ownerless tombstone from peer blocked");
+  assert.deepEqual(C.applyTombstones(docs, [{ id: "d1", deletedAt: 200 }], true).deleted, ["d1"]);
+  assert.ok(html.includes("Ownership transfer from an untrusted source needs explicit confirm"));
+  assert.ok(html.includes("tombChanged"), "no ping-pong persist on unchanged tombstones");
+});
+check("5chk critical: generation epoch backup/restore/start-fresh", () => {
+  const state = { users: [{ id: "bilal", name: "B" }], currentUserId: "bilal",
+    generation: 7, docs: [{ id: "d1", title: "T", html: "<p>x</p>", ownerId: "bilal", shares: {} }],
+    settings: {}, tombstones: [], notifications: [] };
+  const backup = C.buildBackup(state, 1, "bilal");
+  assert.equal(backup.generation, 7);
+  const parsed = C.parseBackup(JSON.stringify(backup));
+  assert.equal(parsed.backup.generation, 7);
+  const v = C.validateStateDetailed({ users: [{ id: "bilal", name: "B" }],
+    docs: [], generation: 42 });
+  assert.equal(v.state.generation, 42);
+  for (const n of ["Generation epoch", "state.generation = Math.max(state.generation",
+    "oldGeneration + 1", "generationReset"]) assert.ok(html.includes(n), n);
+});
+check("5chk critical: access mode governs, private invariant, trashed read-only", () => {
+  const priv = { ownerId: "bilal", shares: { sara: "editor" }, accessMode: "private",
+    allowedPeople: [{ name: "S", email: "s@x.y", role: "editor" }] };
+  assert.equal(C.roleOf(priv, "sara"), null, "private overrides stale shares");
+  assert.equal(C.encodeSharePayload({ ...priv, title: "T", html: "<p>x</p>" }, "B", "editor"), null);
+  const d = { ownerId: "bilal", shares: {}, accessMode: "private", allowedPeople: [] };
+  assert.equal(C.shareDoc(d, "bilal", "sara", "editor").ok, true);
+  assert.equal(d.accessMode, "people", "sharing private doc moves to people mode");
+  const trash = { ownerId: "bilal", shares: { sara: "editor" }, accessMode: "people",
+    trashed: true, versions: [{ ts: 1, title: "T", html: "<p>x</p>", label: "v" }],
+    comments: [], suggestions: [] };
+  assert.equal(C.canEdit(trash, "bilal"), false);
+  assert.equal(C.canComment(trash, "sara"), false);
+  assert.equal(C.canDuplicate(trash, "bilal"), false);
+  assert.equal(C.shareDoc(trash, "bilal", "ahmed", "viewer").ok, false);
+  assert.equal(C.setAccessMode(trash, "bilal", "link").ok, false);
+  assert.equal(C.createSuggestion(trash, "sara", "x", "y").ok, false);
+  assert.equal(C.restoreVersion(trash, 0, 1).ok, false);
+  assert.equal(C.deleteVersion(trash, 0, 1).ok, false);
+  assert.ok(html.includes("trashed (read-only)"));
+});
+check("5chk critical: conflict merge keeps versions + activity", () => {
+  const baseDoc = { id: "d1", title: "T", html: "<p>x</p>", ownerId: "bilal", shares: {},
+    accessMode: "people", linkRole: "viewer", allowedPeople: [], folder: "", tags: [],
+    trashed: false, starredBy: {}, comments: [], suggestions: [], revision: 2, updated: 200,
+    versions: [{ ts: 100, title: "T", html: "<p>base</p>", label: "Manual snapshot" }],
+    activity: [{ ts: 100, text: "created" }] };
+  const baseline = C.baselineOf(baseDoc);
+  const mine = { ...baseDoc, html: "<p>mine</p>", revision: 3, updated: 300,
+    versions: [{ ts: 300, title: "T", html: "<p>mine</p>", label: "Manual snapshot" }, ...baseDoc.versions],
+    activity: [{ ts: 300, text: "mine edited" }, ...baseDoc.activity] };
+  const theirs = { ...baseDoc, shares: { sara: "editor" }, revision: 3, updated: 310,
+    versions: [{ ts: 310, title: "T", html: "<p>theirs</p>", label: "Named" }, ...baseDoc.versions],
+    activity: [{ ts: 310, text: "theirs shared" }, ...baseDoc.activity] };
+  C.threeWayMergeDoc(mine, theirs, baseline);
+  assert.ok(mine.versions.some(v => v.html === "<p>mine</p>"));
+  assert.ok(mine.versions.some(v => v.html === "<p>theirs</p>"), "their version kept");
+  assert.ok(mine.activity.some(a => a.text === "mine edited"));
+  assert.ok(mine.activity.some(a => a.text === "theirs shared"), "their activity kept");
+});
+check("5chk high: per-version Delete in final render + protected cap", () => {
+  const finalRender = html.slice(html.indexOf("function renderVersionsInner"));
+  assert.ok(finalRender.includes('data-delete-version="'), "Delete button in final render");
+  const d = { title: "T", html: "<p>x</p>", versions: [] };
+  for (let i = 0; i < 20; i++) C.snapshot(d, i + 1, "Before restore — " + i);
+  const protectedCount = d.versions.filter(v => C.versionTier(v) === 2).length;
+  assert.ok(protectedCount <= C.PROTECTED_VERSION_CAP, "protected versions capped");
+  assert.ok(d._pruneWarning, "cap pruning warns");
+});
+check("5chk high: suggestion anchor occurrence/formatting/withdraw/no truncation", () => {
+  const d = { ownerId: "bilal", shares: { sara: "commenter" }, accessMode: "people",
+    html: "<p>cat and <b>ca</b>t and cat</p>", suggestions: [] };
+  assert.equal(C.createSuggestion(d, "sara", "x".repeat(1001), "y").ok, false,
+    "over-limit selection rejected, not truncated");
+  const res = C.createSuggestion(d, "sara", "cat", "dog", 1, "s1", 1);
+  assert.equal(res.ok, true, "cross-formatting occurrence found");
+  assert.equal(C.decideSuggestion(d, "bilal", "s1", true, 2).ok, true);
+  assert.match(d.html, /cat and <b>dog<\/b> and cat/, "second occurrence replaced only, formatting kept");
+  const d2 = { ownerId: "bilal", shares: { sara: "commenter" }, accessMode: "people",
+    html: "<p>hello</p>", suggestions: [] };
+  C.createSuggestion(d2, "sara", "hello", "salaam", 1, "s9", 0);
+  assert.equal(C.withdrawSuggestion(d2, "bilal", "s9").ok, false, "only author withdraws");
+  assert.equal(C.withdrawSuggestion(d2, "sara", "s9").ok, true);
+  assert.equal(d2.suggestions[0].status, "withdrawn");
+  assert.ok(html.includes("pendingSuggestionOriginal"), "full selection captured");
+  assert.ok(html.includes("data-withdraw-sg"));
+});
+check("5chk high: people claim name-only/link role/owner cap/exact remove/email leak", () => {
+  const d = { ownerId: "bilal", shares: {}, accessMode: "people", allowedPeople: [] };
+  const nameOnly = C.addAllowedPerson(d, "bilal", { name: "Sara Khan", role: "editor" });
+  assert.equal(nameOnly.ok, true); assert.match(nameOnly.warning, /Name-only/);
+  const boss = C.addAllowedPerson(d, "bilal", { name: "Boss", email: "boss@x.y", role: "owner" });
+  assert.equal(boss.capped, true); assert.equal(boss.person.role, "editor");
+  assert.equal(C.roleForLinkImport({ accessMode: "people", allowedPeople: d.allowedPeople }, "sara khan"), "editor");
+  assert.equal(C.roleForLinkImport({ accessMode: "link", linkRole: "viewer",
+    allowedPeople: d.allowedPeople }, "boss@x.y"), "viewer", "link role governs in link mode");
+  const payloadDoc = { title: "T", html: "<p>x</p>", accessMode: "people", linkRole: "viewer",
+    allowedPeople: [{ name: "Sara Khan", email: "sara@secret.example", role: "editor" }],
+    comments: [], suggestions: [] };
+  const payload = C.encodeSharePayload(payloadDoc, "Bilal", "viewer");
+  const decoded = C.decodeSharePayload(payload);
+  assert.ok(!JSON.stringify(decoded.data).includes("sara@secret.example"), "email not in payload");
+  assert.ok(!JSON.stringify(decoded.data).includes("Sara Khan"), "name not in payload");
+  assert.equal(C.roleForLinkImport(decoded.data, "sara@secret.example"), "editor", "hash claim works");
+  assert.equal(C.roleForLinkImport(decoded.data, "Sara Khan"), "editor", "name hash claim works");
+  const d2 = { ownerId: "bilal", shares: {}, accessMode: "people",
+    allowedPeople: [{ name: "a@b.c", email: "x@y.z", role: "viewer" },
+                    { name: "Other", email: "a@b.c", role: "editor" }] };
+  assert.equal(C.removeAllowedPerson(d2, "bilal", "a@b.c").ok, true);
+  assert.equal(d2.allowedPeople.length, 1);
+  assert.equal(d2.allowedPeople[0].name, "a@b.c", "email key never matches by name");
+  assert.ok(html.includes("person.email && canManage"), "emails owner-only in UI");
+});
+check("5chk high: drop/paste sanitizer, MD unclosed span linear, void tags", () => {
+  assert.ok(html.includes("ANY html flavour is sanitised"));
+  assert.ok(html.includes("browser default drop inserts unsanitised HTML"));
+  assert.equal(C.sanitizeHtml("<p>a</p><source src=x><p>b</p><base href=x><p>c</p><embed><p>d</p>"),
+    "<p>a</p><p>b</p><p>c</p><p>d</p>", "void drop tags do not swallow document");
+  let t0 = Date.now();
+  C.mdToHtml("<span ".repeat(30000));
+  assert.ok(Date.now() - t0 < 1000, "unclosed span linear");
+  t0 = Date.now();
+  C.mdToHtml("[unclosed ".repeat(20000) + "**x ".repeat(20000));
+  assert.ok(Date.now() - t0 < 1000, "unclosed link/bold linear");
+  assert.match(C.sanitizeHtml('<p style="margin-left:80px">indent</p>'), /margin-left:80px/,
+    "indent margin survives sanitizer");
+});
+check("5chk high: code/TXT/DOCX export corrupt fixes + truncation warning", () => {
+  const md = C.htmlToMd("<pre><code>a **b** &lt;x&gt; &amp; c</code></pre>");
+  assert.ok(md.includes("a **b** <x> & c"), "code block MD verbatim: " + md);
+  const txt = C.htmlToText("T", "bare<div>divtext<p>para</p></div><span>spantext</span><pre>line1\nline2</pre>");
+  for (const n of ["bare", "divtext", "para", "spantext", "line1\nline2"]) assert.ok(txt.includes(n), n);
+  const xml = C.htmlToDocxXml("T", "<pre><code>a **b**</code></pre><div><p>one</p><p>two</p></div>" +
+    '<p><a href="https://example.com">site</a></p><ol start="3"><li>a</li></ol><ol><li>b</li></ol>');
+  assert.ok(xml.includes("a **b**"), "DOCX code verbatim");
+  assert.ok(xml.includes("<w:hyperlink"), "DOCX real hyperlink");
+  assert.ok((xml.match(/<w:numId w:val="10\d"\/>/g) || []).length >= 2, "ol instances restart");
+  const back = C.docxXmlToHtml('<w:document><w:body><w:p><w:r><w:rPr><w:b w:val="false"/></w:rPr>' +
+    "<w:t>plain</w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>bold</w:t></w:r></w:p></w:body></w:document>");
+  assert.ok(!back.includes("<b>plain</b>"), "formatting-off honoured");
+  assert.ok(back.includes("<b>bold</b>"));
+  const det = C.sanitizeHtmlDetailed("<p>" + "x".repeat(C.MAX_HTML_CHARS + 10) + "</p>");
+  assert.equal(det.truncated, true);
+  assert.ok(html.includes("unsupported compression"), "DOCX compression error, not empty success");
+});
+check("5chk high: quote order, find cross-run/Turkish, UI a11y surfaces", () => {
+  assert.ok(html.includes("function extractBlockFromQuote"));
+  assert.ok(html.includes("following siblings move to"));
+  assert.equal(C.replaceText("<p>Hel<b>lo</b> HELLO</p>", "hello", "salaam", false).count, 2);
+  assert.equal(C.countOccurrences("<p>İSTANBUL</p>", "istanbul", false), 1, "Turkish fold");
+  assert.equal(C.replaceText("<p>İ</p>", "i", "x", false).html, "<p>x</p>");
+  for (const n of ["findNextBtn", "Undo-preserving replace", "body.light .mobile-nav button",
+    'tabindex="0"', "drawer focus", "settingsPageSel", "voiceDocId",
+    "suggestModeBtn\").disabled = !C.canComment", "queryCommandState"])
+    assert.ok(html.includes(n) || html.includes(n.replace("drawer focus", "focusables")), n);
+  assert.ok(html.includes('[dir="rtl"] #editor{direction:rtl'));
+});
+check("5chk major: corrupt shape, backup dropped, caps warnings, notifications", () => {
+  assert.equal(C.validateStateDetailed({ users: "nope", docs: [] }).invalid, true);
+  assert.equal(C.validateStateDetailed({ users: [{ id: "bilal", name: "B" }], docs: "nope" }).invalid, true);
+  const parsed = C.parseBackup(JSON.stringify({ format: "ajaia-docs-backup", version: 1,
+    users: [{ id: "bilal", name: "B" }, { id: "bad id!", name: "X" }],
+    docs: [{ id: "d1", ownerId: "bilal", title: "T", html: "<p>x</p>" }, { nope: 1 }] }));
+  assert.equal(parsed.droppedDocs, 1); assert.equal(parsed.droppedUsers, 1);
+  const bundle = C.parseSyncBundle(JSON.stringify({ format: "ajaia-docs-sync", version: 1,
+    docs: [{ id: "d1", ownerId: "bilal", title: "T", html: "<p>x</p>",
+      comments: Array.from({ length: 201 }, (_, i) => ({ id: "c" + i, text: "x" })) }] }));
+  assert.ok(bundle.warnings.length >= 1, "cap trimming warned");
+  for (const n of ["notifyUsers([target]", "made private", "moved to trash",
+    "Quota emergency", "lastEditLogByDoc"]) assert.ok(html.includes(n), n);
+});
+check("5chk major: folders/search case, comment id, responsive, AI/templates/print/shortcuts", () => {
+  const docs = [{ id: "1", title: "Alpha", html: "<p>x</p>", ownerId: "bilal", shares: {},
+    folder: "Work", tags: ["Finance"], updated: 1 }];
+  assert.equal(C.filterDocs(docs, "bilal", "", { folder: "work" }).length, 1);
+  assert.equal(C.filterDocs(docs, "bilal", "", { tag: "finance" }).length, 1);
+  for (const n of ['data-resolve="\' + C.escapeHtml(cm.id', "Reading mode is on — turn it off to append",
+    "templatesBtn\").setAttribute(\"aria-expanded\"", "#docTitle{display:block!important",
+    "show-sidebar\");\n        document.body.classList.remove(\"show-panel\")",
+    "insertHTML keeps undo alive"]) assert.ok(html.includes(n), n);
+});
+check("5chk major: font size blank, markdown start/80, toolbar, MD round-trip, slug/title", () => {
+  assert.equal(C.sizeValueFor("", "1"), "pt:8");
+  assert.equal(C.sizeValueFor("", "4"), "pt:14");
+  assert.equal(C.sizeValueFor("", "6"), "pt:24");
+  assert.equal(C.markdownShortcut("3. ").start, 3);
+  assert.ok(html.includes("before.slice(-2000)"), "markdown shortcut window widened");
+  const md = C.htmlToMd('<p>See <a href="https://e.com/a_(b)">x</a> <b>bold <i>both</i></b></p><p>line1<br>line2</p>' +
+    "<ul><li>one<ul><li>two</li></ul></li></ul>");
+  const back = C.mdToHtml(md);
+  assert.ok(back.includes('href="https://e.com/a_(b)"'), "paren URL round-trips: " + md);
+  assert.ok(back.includes("<br>"), "br round-trips");
+  assert.ok(back.includes("<ul><li>two</li></ul>"), "nested list round-trips");
+  assert.ok(C.fileSlug("اردو دستاویز").includes("اردو"), "Urdu slug kept");
+  assert.equal(C.uniqueTitle("Doc", [{ id: "1", title: "Doc" }, { id: "2", title: "Doc (2)" }]), "Doc (3)");
 });
 
 console.log(`\nAll ${passed} tests passed.`);

@@ -248,3 +248,73 @@ verified, not yet human-verified in two real browser tabs; canvas photo
 downscale and tablet/focus drawer rendering need a live visual pass;
 three-way merge resolves simultaneous same-field edits by revision winner
 (loser content preserved as a recovered copy), it is not a CRDT.
+
+## 5-checker round (2026-12-19, single writer, no live push)
+
+Automated suite: `node test.mjs` → **105/105 pass** (91 previous + 14 new
+5-checker regression tests; 4 stale assertions updated for deliberate
+behaviour changes: quote paragraphs, trashed duplicate banned, invalid
+access-mode inference, revision-exemption removal). Both script blocks pass
+syntax check; no duplicate IDs; every `$("id")` resolves. **No live push.**
+
+Critical/high fixed and test-covered where automatable:
+concurrent-edit ancestry (baseline divergence only, no revision exemption,
+recovered copy mandatory + deduped, baseline advances only after successful
+persist/adoption); sync/WebRTC ownership hijack blocked (untrusted transfer
+needs explicit confirm) and tombstone delete authorization (owner-stamped
+tombstones; ownerless only from same-browser); backup-restore/start-fresh
+generation epoch (stale tabs adopt the new world, pending typing/rename
+discarded with notice, trash-undo generation-checked); pending typing/rename
+folded into conflict detection for any document, downgrade/trash/revoke with
+unsaved work preserved as a recovered copy; conflict three-way merge now
+unions versions + activity; access mode governs (private overrides stale
+shares, private invariant in share/clean/payload, private payload refused);
+trashed documents read-only in core (`canEdit`/`canComment`/`canDuplicate`
+false) and UI controls; per-version Delete button in the final render plus
+protected-version hard cap (15, oldest pruned with warning); suggestion
+anchor (full selection, no silent truncation, occurrence index, cross-
+formatting replacement, author withdraw); people claim by email or exact
+name with hashed claims in the payload (no plain names/emails), link role
+governs in link mode, owner capped at editor, exact single-entry remove,
+emails owner-only in UI and redacted in peer/file bundles; drop/paste always
+`preventDefault` + sanitise (no tag-regex gate, reading/trashed/viewer
+blocked); Markdown unclosed span/link/bold linear (dead-delimiter); code
+block MD/TXT/DOCX verbatim, TXT div/bare/inline text kept, sanitizer void
+tags (`source`/`base`/`embed`/…) no longer swallow the document, DOCX
+unsupported compression errors instead of empty success, 5M truncation
+warned on import/paste/drop/sync/export; quote Paragraph/Enter extraction
+preserves order with following siblings in a new quote; find/replace
+cross-run with Turkish-safe length-preserving fold, stale detached selection
+dropped, Replace All undo-preserving with caret restore, Find next with
+match position; light-theme mobile-nav contrast, editor `tabindex=0`,
+drawer focus trap, Urdu editor RTL, voice captured to its document (wrong-
+doc insert refused, transcript parked in AI box), page colour reachable at
+≤1180px via Settings, commenter Suggest button enabled.
+
+Major fixed where feasible: corrupt-shape storage invalid (not valid-empty),
+quota emergency prune of auto snapshots + stale quarantine then retry,
+backup dropped docs/users reported, tombstone ping-pong persist removed
+(persist only on actual change), crafted revision clamped, cap-trimming
+warnings on sync/backup/share, notifications on revoke/private/trash,
+activity cap unified at 80 with per-document edit throttle, folder/tag/
+search case-insensitive, comment actions by id not index, compact
+topbar/dochead at ≤1180/720px, AI append/replace reading+trash guarded and
+undo-preserving, templates gallery focus + `aria-expanded`, print long title
+wraps, Ctrl+K opens the drawer on mobile/focus, Escape exits reading,
+Ctrl+S guarded in reading, indent `margin-left` survives sanitizer, font
+sizes 1/4/6 map to pt options (never blank), Markdown shortcut window
+2000 chars + ordered-list start number, toolbar active/`aria-pressed`
+state, MD round-trip nested emphasis/`<br>`/paren URLs/nested lists, DOCX
+real hyperlink rels + per-list numbering restart + container recursion +
+formatting-off (`w:b w:val="false"`) honoured, Urdu filename slug kept,
+duplicate titles uniquified on create/import.
+
+Honest remaining gaps: browser-only behaviour still needs one human pass on
+the live link after upload — real two-tab timing, drawer focus trap feel,
+quote Enter in a real contenteditable, voice recognition, WebRTC between
+devices, print preview, 390/768px rendering. Claim hashes are a leak-
+reduction measure, not cryptography: link-based access is still not account
+verification, and a determined link holder could brute-force a weak name.
+Internal seeded-user shares still apply in link mode (the link role governs
+link importers). Protected versions beyond the cap are pruned oldest-first
+with a warning rather than kept forever. No CRDT/accounts/cloud is claimed.
