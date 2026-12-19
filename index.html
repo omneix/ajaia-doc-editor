@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Omneix Docs — Collaborative Editor</title>
+<style>
+:root{--bg:#0f1220;--panel:#171b2e;--panel2:#1e2440;--line:#2a3157;--text:#eef1ff;--muted:#9aa3c7;--accent:#6c5cff;--accent2:#00c2a8;--danger:#ff5c7a;--warn:#ffb84d;--paper:#ffffff;--ink:#1c2138;--radius:14px;--shadow:0 18px 50px rgba(0,0,0,.45)}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1000px 600px at 80% -10%,#2a2a72 0,transparent 60%),radial-gradient(800px 500px at -10% 110%,#063f3a 0,transparent 55%),var(--bg);color:var(--text)}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.app{display:grid;grid-template-columns:300px 1fr 320px;grid-template-rows:64px 1fr;height:100vh}
+/* Top bar */
+.topbar{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:0 18px;background:rgba(23,27,46,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);z-index:5}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.2px}.logo .mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-size:18px;color:#fff;box-shadow:var(--shadow)}
+.logo small{display:block;font-weight:500;color:var(--muted);font-size:11px}
+.topbar .spacer{flex:1}
+.presence{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+.avatar{width:32px;height:32px;border-radius:50%;display:inline-grid;place-items:center;font-weight:700;font-size:12px;color:#fff;border:2px solid var(--panel);margin-left:-8px;position:relative}
+.avatar:first-child{margin-left:0}.avatar .dot{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:#2ee59d;border:2px solid var(--panel)}
+select,input[type=text],input[type=search],textarea{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 12px;outline:none}
+select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(108,92,255,.25)}
+.btn{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 14px;font-weight:600;transition:.15s}
+.btn:hover{border-color:var(--accent);transform:translateY(-1px)}.btn.primary{background:linear-gradient(135deg,var(--accent),#8a5cff);border:none;color:#fff}
+.btn.teal{background:linear-gradient(135deg,#00a98f,var(--accent2));border:none;color:#04241f}
+.btn.danger{color:var(--danger)}.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.small{padding:6px 10px;font-size:13px;border-radius:8px}
+/* Sidebar */
+.sidebar{border-right:1px solid var(--line);background:rgba(23,27,46,.6);padding:16px;overflow-y:auto}
+.sidebar h3{margin:18px 4px 8px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted)}
+.newrow{display:grid;grid-template-columns:1fr auto;gap:8px}
+.search{width:100%;margin-top:12px}
+.docitem{width:100%;text-align:left;background:transparent;border:1px solid transparent;color:var(--text);border-radius:12px;padding:11px 12px;margin:4px 0;display:block}
+.docitem:hover{background:var(--panel2)}.docitem.active{background:var(--panel2);border-color:var(--accent)}
+.docitem .t{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.docitem .m{color:var(--muted);font-size:12px;margin-top:3px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.badge{font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;padding:2px 7px;border-radius:99px;background:rgba(108,92,255,.2);color:#bdb2ff}
+.badge.shared{background:rgba(0,194,168,.18);color:#7fe8d8}.badge.viewer{background:rgba(255,184,77,.18);color:#ffd28a}
+.empty{color:var(--muted);font-size:13px;padding:14px;border:1px dashed var(--line);border-radius:12px;text-align:center}
+.hint{color:var(--muted);font-size:12px;line-height:1.6}.kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;font-size:11px}
+/* Editor */
+.main{overflow-y:auto;padding:22px 26px 60px}
+.dochead{max-width:860px;margin:0 auto 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#docTitle{flex:1;min-width:220px;font-size:24px;font-weight:800;background:transparent;border:1px solid transparent;padding:8px 10px}
+#docTitle:hover{border-color:var(--line)}#docTitle:focus{background:var(--panel2)}
+.meta{max-width:860px;margin:0 auto 12px;color:var(--muted);font-size:13px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.saved{color:#2ee59d;font-weight:600}.saving{color:var(--warn)}
+.toolbar{max-width:860px;margin:0 auto 16px;background:rgba(23,27,46,.92);border:1px solid var(--line);border-radius:var(--radius);padding:8px;display:flex;gap:4px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:4;box-shadow:var(--shadow)}
+.tbtn{background:transparent;border:1px solid transparent;color:var(--text);border-radius:8px;padding:7px 10px;font-weight:700;min-width:36px}
+.tbtn:hover{background:var(--panel2);border-color:var(--line)}.tbtn:disabled{opacity:.4;cursor:not-allowed}
+.sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.toolbar select{padding:6px 8px;font-size:13px}
+input[type=color]{width:36px;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:2px;cursor:pointer}
+.paper{max-width:860px;margin:0 auto;background:var(--paper);color:var(--ink);border-radius:6px;box-shadow:var(--shadow);min-height:70vh;padding:64px 72px}
+#editor{outline:none;line-height:1.75;font-size:17px;min-height:55vh}
+#editor h1{font-size:34px;line-height:1.2;margin:.4em 0}#editor h2{font-size:26px;margin:.8em 0 .3em}#editor h3{font-size:20px;margin:.8em 0 .3em}
+#editor blockquote{border-left:4px solid var(--accent);margin:1em 0;padding:.2em 1em;color:#444;background:#f4f2ff;border-radius:0 8px 8px 0}
+#editor:empty:before{content:"Start writing…";color:#9aa0b5}
+.readonly-note{max-width:860px;margin:0 auto 12px;background:rgba(255,184,77,.12);border:1px solid rgba(255,184,77,.4);color:#ffd28a;border-radius:12px;padding:10px 14px;font-size:14px;display:none}
+/* Right panel */
+.panel{border-left:1px solid var(--line);background:rgba(23,27,46,.6);overflow-y:auto;padding:16px}
+.tabs{display:flex;gap:6px;margin-bottom:14px}.tab{flex:1;padding:8px 4px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--muted);font-weight:700;font-size:13px}
+.tab.active{background:var(--panel2);color:var(--text);border-color:var(--accent)}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.card .row{display:flex;align-items:center;gap:10px}.card .grow{flex:1;min-width:0}
+.small{font-size:12px;color:var(--muted)}.resolved{opacity:.55}.resolved .ctext{text-decoration:line-through}
+.panel h4{margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+.panel textarea{width:100%;resize:vertical;min-height:70px}
+.sharegrid{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:8px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:#12162b;border:1px solid var(--accent);color:var(--text);padding:12px 20px;border-radius:12px;box-shadow:var(--shadow);transition:.3s;z-index:50;font-weight:600;max-width:90vw}
+.toast.show{transform:translateX(-50%) translateY(0)}.toast.error{border-color:var(--danger)}
+.typing{font-size:12px;color:var(--accent2);min-height:16px}
+@media(max-width:1100px){.app{grid-template-columns:250px 1fr}.panel{display:none}}
+@media(max-width:720px){.app{grid-template-columns:1fr;grid-template-rows:64px auto 1fr}.sidebar{order:2;border-right:none;border-top:1px solid var(--line);max-height:38vh}.main{order:1;padding:16px}.paper{padding:32px 22px}.presence .plabel{display:none}}
+@media print{body{background:#fff}.topbar,.sidebar,.panel,.toolbar,.dochead .btn,.meta .btn{display:none!important}.app{display:block;height:auto}.main{overflow:visible;padding:0}.paper{box-shadow:none;max-width:none;padding:20px}#docTitle{color:#000}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="logo"><span class="mark">✦</span><span>Omneix Docs<small>Collaborative editor · AI-native build</small></span></div>
+    <div class="spacer"></div>
+    <div class="presence" id="presence" title="People with access to this document"></div>
+    <label class="small" for="userSwitch">Acting as</label>
+    <select id="userSwitch" aria-label="Switch user"></select>
+  </header>
+
+  <aside class="sidebar">
+    <div class="newrow">
+      <select id="templateSel" aria-label="Template">
+        <option value="blank">Blank document</option>
+        <option value="meeting">Meeting notes</option>
+        <option value="proposal">Project proposal</option>
+      </select>
+      <button class="btn primary" id="newDocBtn">+ New</button>
+    </div>
+    <input type="search" class="search" id="searchBox" placeholder="Search documents…  (Ctrl+K)">
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn small" id="uploadBtn" style="flex:1">⬆ Import file</button>
+      <input type="file" id="fileInput" accept=".txt,.md,.markdown,.html,.htm" hidden>
+    </div>
+    <p class="hint">Import <b>.txt / .md / .html</b> up to <b>1 MB</b>. Imported files become editable documents you own.</p>
+    <h3>My documents</h3><div id="ownedList"></div>
+    <h3>Shared with me</h3><div id="sharedList"></div>
+    <h3>Shortcuts</h3>
+    <p class="hint"><span class="kbd">Ctrl</span>+<span class="kbd">S</span> save snapshot · <span class="kbd">Ctrl</span>+<span class="kbd">K</span> search · <span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">N</span> new doc · <span class="kbd">Ctrl</span>+<span class="kbd">B/I/U</span> formatting</p>
+  </aside>
+
+  <main class="main">
+    <div class="dochead">
+      <input type="text" id="docTitle" aria-label="Document title" maxlength="120">
+      <button class="btn" id="saveBtn">Save snapshot</button>
+      <button class="btn" id="exportBtn">Export .md</button>
+      <button class="btn" id="printBtn">Print / PDF</button>
+      <button class="btn danger" id="deleteBtn">Delete</button>
+    </div>
+    <div class="meta">
+      <span id="saveState" class="saved">✓ Saved</span>
+      <span id="wordCount">0 words</span><span id="readTime"></span>
+      <span id="ownerInfo"></span><span class="typing" id="typing"></span>
+    </div>
+    <div class="readonly-note" id="readonlyNote">👁 You have <b>viewer</b> access to this document. Switch user (top right) or ask the owner for editor access to make changes.</div>
+    <div class="toolbar" id="toolbar" role="toolbar" aria-label="Formatting">
+      <button class="tbtn" data-cmd="undo" title="Undo">↩</button>
+      <button class="tbtn" data-cmd="redo" title="Redo">↪</button><span class="sep"></span>
+      <select id="blockSel" aria-label="Block style">
+        <option value="p">Paragraph</option><option value="h1">Heading 1</option>
+        <option value="h2">Heading 2</option><option value="h3">Heading 3</option>
+        <option value="blockquote">Quote</option>
+      </select>
+      <select id="sizeSel" aria-label="Font size">
+        <option value="">Size</option><option value="2">Small</option><option value="3">Normal</option>
+        <option value="5">Large</option><option value="7">Huge</option>
+      </select><span class="sep"></span>
+      <button class="tbtn" data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button>
+      <button class="tbtn" data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button>
+      <button class="tbtn" data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
+      <button class="tbtn" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button><span class="sep"></span>
+      <label class="small">Text <input type="color" id="foreColor" value="#1c2138"></label>
+      <label class="small">Highlight <input type="color" id="hiliteColor" value="#fff3a3"></label><span class="sep"></span>
+      <button class="tbtn" data-cmd="insertUnorderedList" title="Bulleted list">•≡</button>
+      <button class="tbtn" data-cmd="insertOrderedList" title="Numbered list">1≡</button><span class="sep"></span>
+      <button class="tbtn" data-cmd="justifyLeft" title="Align left">⬅</button>
+      <button class="tbtn" data-cmd="justifyCenter" title="Align centre">↔</button>
+      <button class="tbtn" data-cmd="justifyRight" title="Align right">➡</button><span class="sep"></span>
+      <button class="tbtn" data-cmd="removeFormat" title="Clear formatting">⌫</button>
+    </div>
+    <div class="paper"><div id="editor" contenteditable="true" spellcheck="true" aria-label="Document editor"></div></div>
+  </main>
+
+  <aside class="panel">
+    <div class="tabs">
+      <button class="tab active" data-tab="share">Share</button>
+      <button class="tab" data-tab="comments">Comments</button>
+      <button class="tab" data-tab="history">History</button>
+    </div>
+    <section id="tab-share">
+      <h4>People with access</h4><div id="accessList"></div>
+      <h4>Share this document</h4>
+      <div class="sharegrid">
+        <select id="shareUser" aria-label="User to share with"></select>
+        <select id="shareRole" aria-label="Role"><option value="viewer">Viewer</option><option value="editor">Editor</option></select>
+      </div>
+      <button class="btn teal" id="shareBtn" style="width:100%">Share</button>
+      <p class="hint">Only the owner can share or revoke access. Switch the acting user (top right) to experience owned vs shared documents.</p>
+      <h4>Activity</h4><div id="activityList"></div>
+    </section>
+    <section id="tab-comments" hidden>
+      <h4>Comments</h4><div id="commentList"></div>
+      <textarea id="commentText" placeholder="Add a comment…" maxlength="500"></textarea>
+      <button class="btn primary" id="commentBtn" style="width:100%;margin-top:8px">Comment</button>
+    </section>
+    <section id="tab-history" hidden>
+      <h4>Version history</h4>
+      <p class="hint">A snapshot is stored when you press <b>Save snapshot</b> (Ctrl+S). Restoring first snapshots the current state, so nothing is lost.</p>
+      <div id="versionList"></div>
+    </section>
+  </aside>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script id="core">
+/* ===== Pure core logic (DOM-independent, unit-tested by test.mjs) ===== */
+(function (g) {
+  "use strict";
+  var MAX_UPLOAD_BYTES = 1024 * 1024;
+  var ALLOWED_EXT = ["txt", "md", "markdown", "html", "htm"];
+
+  function escapeHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function stripTags(html) {
+    return String(html || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ")
+      .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+      .replace(/\s+/g, " ").trim();
+  }
+  function countWords(html) {
+    var t = stripTags(html);
+    return t ? t.split(/\s+/).filter(Boolean).length : 0;
+  }
+  function readingTimeMin(words) { return words === 0 ? 0 : Math.max(1, Math.ceil(words / 200)); }
+
+  function roleOf(doc, userId) {
+    if (!doc || !userId) return null;
+    if (doc.ownerId === userId) return "owner";
+    return (doc.shares && doc.shares[userId]) || null;
+  }
+  function canView(doc, userId) { return roleOf(doc, userId) !== null; }
+  function canEdit(doc, userId) { var r = roleOf(doc, userId); return r === "owner" || r === "editor"; }
+  function canShare(doc, userId) { return !!doc && doc.ownerId === userId; }
+
+  function filterDocs(docs, userId, query) {
+    var q = String(query || "").trim().toLowerCase();
+    return (docs || []).filter(function (d) {
+      if (!canView(d, userId)) return false;
+      if (!q) return true;
+      return d.title.toLowerCase().indexOf(q) !== -1 ||
+             stripTags(d.html).toLowerCase().indexOf(q) !== -1;
+    });
+  }
+  function sortByRecent(docs) {
+    return (docs || []).slice().sort(function (a, b) { return b.updated - a.updated; });
+  }
+  function validateTitle(title) {
+    var t = String(title || "").trim();
+    if (!t) return { ok: false, error: "Title cannot be empty." };
+    if (t.length > 120) return { ok: false, error: "Title is too long (max 120 characters)." };
+    return { ok: true, value: t };
+  }
+  function validateUpload(name, size) {
+    var ext = String(name || "").split(".").pop().toLowerCase();
+    if (ALLOWED_EXT.indexOf(ext) === -1)
+      return { ok: false, error: "Only .txt, .md and .html files can be imported." };
+    if (!size) return { ok: false, error: "That file is empty." };
+    if (size > MAX_UPLOAD_BYTES)
+      return { ok: false, error: "File is too large. Limit is 1 MB." };
+    return { ok: true, ext: ext };
+  }
+  function inlineMd(s) {
+    return escapeHtml(s)
+      .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+      .replace(/(^|[^*])\*([^*]+)\*/g, "$1<i>$2</i>")
+      .replace(/__([^_]+)__/g, "<u>$1</u>");
+  }
+  function mdToHtml(md) {
+    var lines = String(md || "").replace(/\r\n?/g, "\n").split("\n");
+    var out = [], list = null;
+    function closeList() { if (list) { out.push(list === "ul" ? "</ul>" : "</ol>"); list = null; } }
+    lines.forEach(function (line) {
+      var m;
+      if (/^\s*$/.test(line)) { closeList(); return; }
+      if ((m = line.match(/^(#{1,3})\s+(.*)$/))) {
+        closeList(); var lvl = m[1].length;
+        out.push("<h" + lvl + ">" + inlineMd(m[2]) + "</h" + lvl + ">"); return;
+      }
+      if ((m = line.match(/^\s*[-*]\s+(.*)$/))) {
+        if (list !== "ul") { closeList(); out.push("<ul>"); list = "ul"; }
+        out.push("<li>" + inlineMd(m[1]) + "</li>"); return;
+      }
+      if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/))) {
+        if (list !== "ol") { closeList(); out.push("<ol>"); list = "ol"; }
+        out.push("<li>" + inlineMd(m[1]) + "</li>"); return;
+      }
+      if ((m = line.match(/^>\s?(.*)$/))) {
+        closeList(); out.push("<blockquote>" + inlineMd(m[1]) + "</blockquote>"); return;
+      }
+      closeList(); out.push("<p>" + inlineMd(line) + "</p>");
+    });
+    closeList();
+    return out.join("\n") || "<p></p>";
+  }
+  function txtToHtml(txt) {
+    return String(txt || "").replace(/\r\n?/g, "\n").split(/\n{2,}/)
+      .map(function (p) { return "<p>" + escapeHtml(p).replace(/\n/g, "<br>") + "</p>"; })
+      .join("\n") || "<p></p>";
+  }
+  function sanitizeHtml(html) {
+    return String(html || "")
+      .replace(/<script[\s\S]*?<\/script>/gi, "")
+      .replace(/<style[\s\S]*?<\/style>/gi, "")
+      .replace(/<iframe[\s\S]*?<\/iframe>/gi, "")
+      .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+      .replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, "$1=$2#$2");
+  }
+  function htmlToMd(html) {
+    var s = sanitizeHtml(html);
+    s = s.replace(/<h1[^>]*>([\s\S]*?)<\/h1>/gi, "\n# $1\n")
+         .replace(/<h2[^>]*>([\s\S]*?)<\/h2>/gi, "\n## $1\n")
+         .replace(/<h3[^>]*>([\s\S]*?)<\/h3>/gi, "\n### $1\n")
+         .replace(/<blockquote[^>]*>([\s\S]*?)<\/blockquote>/gi, "\n> $1\n")
+         .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, "\n- $1")
+         .replace(/<\/(ul|ol)>/gi, "\n")
+         .replace(/<(b|strong)[^>]*>([\s\S]*?)<\/\1>/gi, "**$2**")
+         .replace(/<(i|em)[^>]*>([\s\S]*?)<\/\1>/gi, "*$2*")
+         .replace(/<u[^>]*>([\s\S]*?)<\/u>/gi, "__$1__")
+         .replace(/<br\s*\/?>/gi, "\n")
+         .replace(/<\/p>/gi, "\n\n")
+         .replace(/<[^>]+>/g, "")
+         .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&")
+         .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+         .replace(/\n{3,}/g, "\n\n");
+    return s.trim() + "\n";
+  }
+  function shareDoc(doc, actorId, targetId, role) {
+    if (!canShare(doc, actorId)) return { ok: false, error: "Only the owner can share this document." };
+    if (targetId === doc.ownerId) return { ok: false, error: "The owner already has full access." };
+    if (role !== "viewer" && role !== "editor") return { ok: false, error: "Role must be viewer or editor." };
+    doc.shares = doc.shares || {}; doc.shares[targetId] = role;
+    return { ok: true };
+  }
+  function revokeShare(doc, actorId, targetId) {
+    if (!canShare(doc, actorId)) return { ok: false, error: "Only the owner can revoke access." };
+    if (!doc.shares || !doc.shares[targetId]) return { ok: false, error: "That user has no access to revoke." };
+    delete doc.shares[targetId];
+    return { ok: true };
+  }
+  function snapshot(doc, now) {
+    doc.versions = doc.versions || [];
+    doc.versions.unshift({ ts: now, title: doc.title, html: doc.html });
+    if (doc.versions.length > 30) doc.versions.length = 30;
+    return doc.versions[0];
+  }
+  function restoreVersion(doc, index, now) {
+    if (!doc.versions || !doc.versions[index]) return { ok: false, error: "Version not found." };
+    snapshot(doc, now); /* never lose current state */
+    var v = doc.versions[index + 1];
+    doc.title = v.title; doc.html = v.html; doc.updated = now;
+    return { ok: true };
+  }
+  g.DocCore = {
+    MAX_UPLOAD_BYTES: MAX_UPLOAD_BYTES, escapeHtml: escapeHtml, stripTags: stripTags,
+    countWords: countWords, readingTimeMin: readingTimeMin, roleOf: roleOf,
+    canView: canView, canEdit: canEdit, canShare: canShare, filterDocs: filterDocs,
+    sortByRecent: sortByRecent, validateTitle: validateTitle, validateUpload: validateUpload,
+    mdToHtml: mdToHtml, txtToHtml: txtToHtml, sanitizeHtml: sanitizeHtml,
+    htmlToMd: htmlToMd, shareDoc: shareDoc, revokeShare: revokeShare,
+    snapshot: snapshot, restoreVersion: restoreVersion
+  };
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+<script>
+(function () {
+  "use strict";
+  var C = window.DocCore;
+  var KEY = "omneix-docs-v1";
+  var $ = function (id) { return document.getElementById(id); };
+  var uid = function () { return "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };
+  var COLORS = { bilal: "#6c5cff", sara: "#e05299", ahmed: "#00a98f" };
+
+  var TEMPLATES = {
+    blank: { title: "Untitled document", html: "<p></p>" },
+    meeting: { title: "Meeting notes — " + new Date().toLocaleDateString(),
+      html: "<h1>Meeting notes</h1><p><b>Date:</b> " + new Date().toLocaleDateString() + "</p><h2>Attendees</h2><ul><li></li></ul><h2>Discussion</h2><p></p><h2>Decisions</h2><ul><li></li></ul><h2>Action items</h2><ol><li>Owner — task — due date</li></ol>" },
+    proposal: { title: "Project proposal",
+      html: "<h1>Project proposal</h1><h2>Problem</h2><p>What pain are we solving, and for whom?</p><h2>Proposed solution</h2><p></p><h2>Scope</h2><ul><li>In scope:</li><li>Out of scope:</li></ul><h2>Timeline &amp; cost</h2><p></p><h2>Risks</h2><p></p>" }
+  };
+
+  function seed() {
+    var now = Date.now();
+    return {
+      users: [
+        { id: "bilal", name: "Muhammad Ahmed Bilal", short: "Bilal" },
+        { id: "sara", name: "Sara Khan", short: "Sara" },
+        { id: "ahmed", name: "Ahmed Raza", short: "Ahmed" }
+      ],
+      currentUserId: "bilal",
+      selectedId: "welcome",
+      docs: [
+        { id: "welcome", title: "Welcome to Omneix Docs", ownerId: "bilal",
+          shares: { sara: "editor", ahmed: "viewer" }, created: now - 864e5, updated: now - 36e5,
+          html: "<h1>Welcome to Omneix Docs ✦</h1><p>This is a <b>collaborative document editor</b> built for the Ajaia AI-Native assignment. Everything you type is <i>autosaved</i> in your browser and survives a refresh.</p><h2>Try this</h2><ol><li>Format text with the toolbar — <b>bold</b>, <i>italic</i>, <u>underline</u>, headings, lists, colours.</li><li>Share this document from the right panel, then switch the acting user (top right) to Sara or Ahmed.</li><li>Import a <b>.txt / .md / .html</b> file from the sidebar.</li><li>Press <b>Ctrl+S</b> to snapshot a version, then restore it from History.</li><li>Add a comment and resolve it.</li></ol><blockquote>Depth over shallow coverage: a small product slice that works end to end.</blockquote>",
+          versions: [], comments: [
+            { id: uid(), authorId: "sara", text: "Sharing and roles work nicely. Viewer mode for Ahmed is a good touch.", ts: now - 3e6, resolved: false }
+          ],
+          activity: [{ ts: now - 864e5, text: "Bilal created this document" },
+                     { ts: now - 36e5, text: "Bilal shared with Sara (editor) and Ahmed (viewer)" }] },
+        { id: "roadmap", title: "Product roadmap Q1", ownerId: "sara",
+          shares: { bilal: "editor" }, created: now - 2 * 864e5, updated: now - 72e5,
+          html: "<h1>Product roadmap Q1</h1><h2>Now</h2><ul><li>Editor, sharing, persistence</li></ul><h2>Next</h2><ul><li>Real-time cursors</li><li>Comments with @mentions</li></ul><h2>Later</h2><ul><li>Version diff view</li></ul>",
+          versions: [], comments: [], activity: [{ ts: now - 72e5, text: "Sara shared this document with Bilal (editor)" }] },
+        { id: "notes", title: "Bilal — private notes", ownerId: "bilal", shares: {},
+          created: now - 5 * 864e5, updated: now - 2 * 864e5,
+          html: "<h1>Private notes</h1><p>Only I can see this document until I share it.</p>",
+          versions: [], comments: [], activity: [{ ts: now - 5 * 864e5, text: "Bilal created this document" }] }
+      ]
+    };
+  }
+
+  var state;
+  try {
+    state = JSON.parse(localStorage.getItem(KEY)) || seed();
+    if (!state.docs || !state.users) state = seed();
+  } catch (e) { state = seed(); }
+
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch (e) { toast("Storage is full — export your document to keep it safe.", true); }
+  }
+  function me() { return state.users.filter(function (u) { return u.id === state.currentUserId; })[0]; }
+  function userById(id) { return state.users.filter(function (u) { return u.id === id; })[0] || { name: id, short: id }; }
+  function doc() { return state.docs.filter(function (d) { return d.id === state.selectedId; })[0] || null; }
+  function initials(u) { return u.name.split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join("").toUpperCase(); }
+  function fmtTime(ts) {
+    var d = new Date(ts), today = new Date();
+    var time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    return d.toDateString() === today.toDateString() ? "Today " + time : d.toLocaleDateString() + " " + time;
+  }
+  var toastTimer;
+  function toast(msg, isError) {
+    var t = $("toast"); t.textContent = msg; t.className = "toast show" + (isError ? " error" : "");
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.className = "toast"; }, 3400);
+  }
+  function logActivity(d, text) {
+    d.activity = d.activity || [];
+    d.activity.unshift({ ts: Date.now(), text: text });
+    if (d.activity.length > 40) d.activity.length = 40;
+  }
+
+  /* ---------- rendering ---------- */
+  function renderUsers() {
+    $("userSwitch").innerHTML = state.users.map(function (u) {
+      return '<option value="' + u.id + '"' + (u.id === state.currentUserId ? " selected" : "") + ">" +
+        C.escapeHtml(u.name) + "</option>";
+    }).join("");
+    var d = doc();
+    $("shareUser").innerHTML = state.users.filter(function (u) { return !d || u.id !== d.ownerId; })
+      .map(function (u) { return '<option value="' + u.id + '">' + C.escapeHtml(u.name) + "</option>"; }).join("");
+  }
+  function docItem(d) {
+    var role = C.roleOf(d, state.currentUserId);
+    var badge = role === "owner" ? '<span class="badge">Owner</span>'
+      : '<span class="badge shared">Shared</span><span class="badge' + (role === "viewer" ? " viewer" : "") + '">' + role + "</span>";
+    return '<button class="docitem' + (d.id === state.selectedId ? " active" : "") + '" data-doc="' + d.id + '">' +
+      '<div class="t">' + C.escapeHtml(d.title) + '</div><div class="m">' + badge +
+      "<span>" + fmtTime(d.updated) + "</span><span>" + C.countWords(d.html) + " words</span></div></button>";
+  }
+  function renderLists() {
+    var visible = C.sortByRecent(C.filterDocs(state.docs, state.currentUserId, $("searchBox").value));
+    var owned = visible.filter(function (d) { return d.ownerId === state.currentUserId; });
+    var shared = visible.filter(function (d) { return d.ownerId !== state.currentUserId; });
+    $("ownedList").innerHTML = owned.length ? owned.map(docItem).join("")
+      : '<div class="empty">No documents here yet.<br>Create one above.</div>';
+    $("sharedList").innerHTML = shared.length ? shared.map(docItem).join("")
+      : '<div class="empty">Nothing shared with ' + C.escapeHtml(me().short) + " yet.</div>";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-doc]"), function (el) {
+      el.addEventListener("click", function () { selectDoc(el.getAttribute("data-doc")); });
+    });
+  }
+  function renderPresence() {
+    var d = doc(); if (!d) { $("presence").innerHTML = ""; return; }
+    var ids = [d.ownerId].concat(Object.keys(d.shares || {}));
+    $("presence").innerHTML = '<span class="plabel">With access:</span>' + ids.map(function (id) {
+      var u = userById(id);
+      return '<span class="avatar" style="background:' + (COLORS[id] || "#555") + '" title="' +
+        C.escapeHtml(u.name) + " (" + C.roleOf(d, id) + ')">' + initials(u) + '<span class="dot"></span></span>';
+    }).join("");
+  }
+  function renderMeta() {
+    var d = doc(); if (!d) return;
+    var words = C.countWords(d.html);
+    $("wordCount").textContent = words + (words === 1 ? " word" : " words");
+    $("readTime").textContent = words ? "· " + C.readingTimeMin(words) + " min read" : "";
+    $("ownerInfo").textContent = "· Owner: " + userById(d.ownerId).name + " · Updated " + fmtTime(d.updated);
+  }
+  function renderAccess() {
+    var d = doc(); if (!d) return;
+    var rows = [{ id: d.ownerId, role: "owner" }].concat(
+      Object.keys(d.shares || {}).map(function (id) { return { id: id, role: d.shares[id] }; }));
+    $("accessList").innerHTML = rows.map(function (r) {
+      var u = userById(r.id);
+      var revoke = (r.role !== "owner" && C.canShare(d, state.currentUserId))
+        ? '<button class="btn small danger" data-revoke="' + r.id + '">Revoke</button>' : "";
+      return '<div class="card"><div class="row"><span class="avatar" style="background:' + (COLORS[r.id] || "#555") +
+        ';margin:0">' + initials(u) + '</span><div class="grow"><b>' + C.escapeHtml(u.name) +
+        (r.id === state.currentUserId ? " (you)" : "") + '</b><div class="small">' + r.role + "</div></div>" + revoke + "</div></div>";
+    }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll("[data-revoke]"), function (el) {
+      el.addEventListener("click", function () {
+        var target = el.getAttribute("data-revoke");
+        var res = C.revokeShare(d, state.currentUserId, target);
+        if (!res.ok) return toast(res.error, true);
+        logActivity(d, me().short + " revoked access for " + userById(target).short);
+        persist(); renderAll(); toast("Access revoked for " + userById(target).name);
+      });
+    });
+    $("activityList").innerHTML = (d.activity || []).slice(0, 12).map(function (a) {
+      return '<div class="card"><div>' + C.escapeHtml(a.text) + '</div><div class="small">' + fmtTime(a.ts) + "</div></div>";
+    }).join("") || '<div class="empty">No activity yet.</div>';
+  }
+  function renderComments() {
+    var d = doc(); if (!d) return;
+    $("commentList").innerHTML = (d.comments || []).length ? d.comments.map(function (cm, i) {
+      var u = userById(cm.authorId);
+      return '<div class="card' + (cm.resolved ? " resolved" : "") + '"><div class="row">' +
+        '<span class="avatar" style="background:' + (COLORS[cm.authorId] || "#555") + ';margin:0">' + initials(u) + "</span>" +
+        '<div class="grow"><b>' + C.escapeHtml(u.name) + '</b> <span class="small">' + fmtTime(cm.ts) + "</span>" +
+        '<div class="ctext">' + C.escapeHtml(cm.text) + "</div></div></div>" +
+        '<div style="margin-top:8px;display:flex;gap:6px"><button class="btn small" data-resolve="' + i + '">' +
+        (cm.resolved ? "Reopen" : "Resolve") + "</button>" +
+        (cm.authorId === state.currentUserId ? '<button class="btn small danger" data-delcomment="' + i + '">Delete</button>' : "") +
+        "</div></div>";
+    }).join("") : '<div class="empty">No comments yet. Start the conversation below.</div>';
+    Array.prototype.forEach.call(document.querySelectorAll("[data-resolve]"), function (el) {
+      el.addEventListener("click", function () {
+        var cm = d.comments[+el.getAttribute("data-resolve")];
+        cm.resolved = !cm.resolved; persist(); renderComments();
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-delcomment]"), function (el) {
+      el.addEventListener("click", function () {
+        d.comments.splice(+el.getAttribute("data-delcomment"), 1); persist(); renderComments();
+      });
+    });
+  }
+  function renderVersions() {
+    var d = doc(); if (!d) return;
+    $("versionList").innerHTML = (d.versions || []).length ? d.versions.map(function (v, i) {
+      return '<div class="card"><b>' + C.escapeHtml(v.title) + '</b><div class="small">' + fmtTime(v.ts) +
+        " · " + C.countWords(v.html) + ' words</div><button class="btn small" style="margin-top:8px" data-restore="' + i +
+        '"' + (C.canEdit(d, state.currentUserId) ? "" : " disabled") + ">Restore this version</button></div>";
+    }).join("") : '<div class="empty">No snapshots yet.<br>Press Ctrl+S to create one.</div>';
+    Array.prototype.forEach.call(document.querySelectorAll("[data-restore]"), function (el) {
+      el.addEventListener("click", function () {
+        var res = C.restoreVersion(d, +el.getAttribute("data-restore"), Date.now());
+        if (!res.ok) return toast(res.error, true);
+        logActivity(d, me().short + " restored an earlier version");
+        persist(); renderAll(true); toast("Version restored. Current state was snapshotted first.");
+      });
+    });
+  }
+  function renderEditor() {
+    var d = doc();
+    var editable = d && C.canEdit(d, state.currentUserId);
+    $("docTitle").value = d ? d.title : "";
+    $("docTitle").disabled = !editable;
+    $("editor").innerHTML = d ? C.sanitizeHtml(d.html) : "";
+    $("editor").contentEditable = editable ? "true" : "false";
+    $("readonlyNote").style.display = d && !editable ? "block" : "none";
+    ["saveBtn", "deleteBtn"].forEach(function (id) { $(id).disabled = !editable; });
+    $("deleteBtn").disabled = !(d && d.ownerId === state.currentUserId);
+    $("shareBtn").disabled = !(d && C.canShare(d, state.currentUserId));
+    Array.prototype.forEach.call($("toolbar").querySelectorAll("button,select,input"), function (el) {
+      el.disabled = !editable;
+    });
+    $("saveState").textContent = "✓ Saved"; $("saveState").className = "saved";
+  }
+  function renderAll(keepEditor) {
+    renderUsers(); renderLists(); renderPresence(); renderAccess(); renderComments(); renderVersions();
+    if (!keepEditor || document.activeElement !== $("editor")) renderEditor();
+    else { var d = doc(); $("docTitle").value = d.title; }
+    renderMeta();
+  }
+  function selectDoc(id) {
+    state.selectedId = id; persist(); renderAll();
+  }
+  function ensureSelection() {
+    var visible = C.filterDocs(state.docs, state.currentUserId, "");
+    if (!doc() || !C.canView(doc(), state.currentUserId))
+      state.selectedId = visible.length ? C.sortByRecent(visible)[0].id : null;
+  }
+
+  /* ---------- editing & autosave ---------- */
+  var saveTimer = null;
+  function queueSave() {
+    var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return;
+    $("saveState").textContent = "● Saving…"; $("saveState").className = "saving";
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      d.html = C.sanitizeHtml($("editor").innerHTML);
+      d.updated = Date.now(); persist();
+      $("saveState").textContent = "✓ Saved " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
+      $("saveState").className = "saved";
+      renderLists(); renderMeta();
+    }, 500);
+  }
+  $("editor").addEventListener("input", queueSave);
+  $("docTitle").addEventListener("change", function () {
+    var d = doc(); if (!d) return;
+    var v = C.validateTitle($("docTitle").value);
+    if (!v.ok) { toast(v.error, true); $("docTitle").value = d.title; return; }
+    if (v.value !== d.title) {
+      d.title = v.value; d.updated = Date.now();
+      logActivity(d, me().short + " renamed this document");
+      persist(); renderAll(true); toast("Renamed to “" + v.value + "”");
+    }
+  });
+  function exec(cmd, val) {
+    var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return;
+    $("editor").focus();
+    document.execCommand(cmd, false, val || null);
+    queueSave();
+  }
+  Array.prototype.forEach.call($("toolbar").querySelectorAll("[data-cmd]"), function (btn) {
+    btn.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    btn.addEventListener("click", function () { exec(btn.getAttribute("data-cmd")); });
+  });
+  $("blockSel").addEventListener("change", function () { exec("formatBlock", this.value); this.value = "p"; });
+  $("sizeSel").addEventListener("change", function () { if (this.value) exec("fontSize", this.value); this.value = ""; });
+  $("foreColor").addEventListener("input", function () { exec("foreColor", this.value); });
+  $("hiliteColor").addEventListener("input", function () { exec("hiliteColor", this.value); });
+
+  function saveSnapshot() {
+    var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return;
+    d.html = C.sanitizeHtml($("editor").innerHTML);
+    C.snapshot(d, Date.now()); d.updated = Date.now();
+    logActivity(d, me().short + " saved a version snapshot");
+    persist(); renderAll(true); toast("Snapshot saved to version history.");
+  }
+  $("saveBtn").addEventListener("click", saveSnapshot);
+
+  /* ---------- document actions ---------- */
+  function createDoc(title, html) {
+    var now = Date.now();
+    var d = { id: uid(), title: title, html: html, ownerId: state.currentUserId, shares: {},
+      created: now, updated: now, versions: [], comments: [],
+      activity: [{ ts: now, text: me().short + " created this document" }] };
+    state.docs.unshift(d); state.selectedId = d.id; persist(); renderAll();
+    $("docTitle").focus(); $("docTitle").select();
+    return d;
+  }
+  $("newDocBtn").addEventListener("click", function () {
+    var t = TEMPLATES[$("templateSel").value] || TEMPLATES.blank;
+    createDoc(t.title, t.html); toast("New document created.");
+  });
+  $("deleteBtn").addEventListener("click", function () {
+    var d = doc(); if (!d) return;
+    if (d.ownerId !== state.currentUserId) return toast("Only the owner can delete this document.", true);
+    if (!window.confirm("Delete “" + d.title + "” for everyone? This cannot be undone.")) return;
+    state.docs = state.docs.filter(function (x) { return x.id !== d.id; });
+    ensureSelection(); persist(); renderAll(); toast("Document deleted.");
+  });
+  $("searchBox").addEventListener("input", renderLists);
+  $("userSwitch").addEventListener("change", function () {
+    state.currentUserId = this.value; ensureSelection(); persist(); renderAll();
+    toast("Now acting as " + me().name);
+  });
+
+  /* ---------- import / export ---------- */
+  $("uploadBtn").addEventListener("click", function () { $("fileInput").click(); });
+  $("fileInput").addEventListener("change", function () {
+    var file = this.files && this.files[0]; this.value = "";
+    if (!file) return;
+    var v = C.validateUpload(file.name, file.size);
+    if (!v.ok) return toast(v.error, true);
+    var reader = new FileReader();
+    reader.onerror = function () { toast("Could not read that file.", true); };
+    reader.onload = function () {
+      var text = String(reader.result || "");
+      var html = v.ext === "md" || v.ext === "markdown" ? C.mdToHtml(text)
+        : v.ext === "txt" ? C.txtToHtml(text) : C.sanitizeHtml(text);
+      var title = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim() || "Imported document";
+      var d = createDoc(title.slice(0, 120), html);
+      logActivity(d, me().short + " imported " + file.name);
+      persist(); renderAll();
+      toast("Imported “" + file.name + "” as an editable document.");
+    };
+    reader.readAsText(file);
+  });
+  $("exportBtn").addEventListener("click", function () {
+    var d = doc(); if (!d) return;
+    var md = "# " + d.title + "\n\n" + C.htmlToMd(d.html);
+    var blob = new Blob([md], { type: "text/markdown" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = d.title.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() + ".md";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    toast("Exported as Markdown.");
+  });
+  $("printBtn").addEventListener("click", function () { window.print(); });
+
+  /* ---------- sharing & comments ---------- */
+  $("shareBtn").addEventListener("click", function () {
+    var d = doc(); if (!d) return;
+    var target = $("shareUser").value, role = $("shareRole").value;
+    var res = C.shareDoc(d, state.currentUserId, target, role);
+    if (!res.ok) return toast(res.error, true);
+    logActivity(d, me().short + " shared with " + userById(target).short + " (" + role + ")");
+    persist(); renderAll(true);
+    toast(userById(target).name + " now has " + role + " access.");
+  });
+  $("commentBtn").addEventListener("click", function () {
+    var d = doc(); var text = $("commentText").value.trim();
+    if (!d) return;
+    if (!text) return toast("Write a comment first.", true);
+    d.comments.unshift({ id: uid(), authorId: state.currentUserId, text: text, ts: Date.now(), resolved: false });
+    $("commentText").value = ""; persist(); renderComments(); toast("Comment added.");
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (tab) {
+    tab.addEventListener("click", function () {
+      Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) { t.classList.remove("active"); });
+      tab.classList.add("active");
+      ["share", "comments", "history"].forEach(function (name) {
+        $("tab-" + name).hidden = name !== tab.getAttribute("data-tab");
+      });
+    });
+  });
+
+  /* ---------- shortcuts & simulated presence ---------- */
+  document.addEventListener("keydown", function (e) {
+    var mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); saveSnapshot(); }
+    else if (mod && e.key.toLowerCase() === "k") { e.preventDefault(); $("searchBox").focus(); $("searchBox").select(); }
+    else if (mod && e.shiftKey && e.key.toLowerCase() === "n") { e.preventDefault(); $("newDocBtn").click(); }
+  });
+  var presenceLines = ["is viewing this document", "is reviewing the latest changes", "opened this document just now"];
+  setInterval(function () {
+    var d = doc(); if (!d) return;
+    var others = Object.keys(d.shares || {}).concat(d.ownerId)
+      .filter(function (id) { return id !== state.currentUserId; });
+    if (!others.length || Math.random() < 0.45) { $("typing").textContent = ""; return; }
+    var who = userById(others[Math.floor(Math.random() * others.length)]);
+    $("typing").textContent = "● " + who.short + " " + presenceLines[Math.floor(Math.random() * presenceLines.length)];
+  }, 9000);
+
+  ensureSelection(); persist(); renderAll();
+})();
+</script>
+</body>
+</html>
