@@ -122,4 +122,4 @@ avatars mean access and the open-tab count is the only live presence.
 - **Honesty:** simulated presence removed; avatars mean access, tab count is
   the only live presence; AI assist is labelled on-device; PWA manifest is
   inline but no service-worker/offline claim is made from a single file.
-  See `VERIFICATION.md` (76/77 tests).
+  See `VERIFICATION.md` (77/77 tests).

@@ -838,6 +838,9 @@ check("responsive final: 390/768/1280 no overlap or clip", () => {
     "input[type=email]","#personName,#personEmail{width:100%;min-width:0}",
     ".statusbar{flex-wrap:wrap;white-space:normal",
     ".mobile-nav{grid-template-columns:repeat(4,minmax(0,1fr))",
+    ".mobile-nav{grid-column:1/-1;width:100%",
+    ".sharegrid:has(#personName){grid-template-columns:minmax(0,1fr)}",
+    "@media(max-width:1180px){.statusbar{display:none!important}}",
     "#themeBtn{min-width:44px",".logo{flex:1 1 100%}",
     "#userSwitch{flex:1 1 auto;min-width:0"])
     assert.ok(html.includes(n), n);
