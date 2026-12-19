@@ -10,7 +10,8 @@
 Open the live URL (or `index.html`). No sign-up, no install. Use the
 **“Acting as”** switcher (top right) to switch between the seeded users:
 **Bilal** (owner), **Sara** (editor), **Ahmed** (viewer, read-only).
-Run `node test.mjs` for the automated tests (43/43 pass).
+Run `node test.mjs` for the automated tests (56/56 pass). See `VERIFICATION.md`
+for the 30-problem fix/verification table.
 
 ## What works end to end
 
@@ -29,15 +30,17 @@ Run `node test.mjs` for the automated tests (43/43 pass).
   formatting; toolbar dropdowns always show the caret's current
   block/font/size/spacing, headings convert back to Paragraph, and Enter in
   a heading/quote starts a Paragraph
-- **Insert** tables, links (insert/edit), images (upload ≤ 2 MB or URL);
+- **Insert** tables, links (insert/edit), images (upload ≤ 2 MB or URL),
+  code blocks, horizontal rules; Markdown shortcuts + typed-URL linkify;
   long URLs wrap; **find & replace** with match count
 - **On-device AI assist:** summarize / improve clarity / continue / tone /
   Urdu-English note — local only, no API key, honestly labelled (not a cloud LLM)
 - **Autosave + persistence:** everything survives refresh (`localStorage`),
   with visible Saving/Saved state, word count and reading time
-- **File upload:** import `.txt` / `.md` / `.html` (≤ 1 MB, limits in UI)
-  into an editable document; export Markdown (numbered lists, full URLs,
-  tables, colour/alignment preserved), Word-compatible .doc, or PDF
+- **File upload:** import `.txt` / `.md` / `.html` (≤ 1 MB) and **`.docx`**
+  (≤ 5 MB, parsed in-file) into an editable document; export Markdown,
+  **real .docx**, Word-compatible .doc, .txt, standalone .html, or PDF
+  (print, document only). **Full backup/restore** of everything in one file
 - **Sharing:** owner/editor/commenter/viewer roles, grant + change role +
   revoke + ownership transfer (owner-only); viewers cannot comment/resolve,
   commenters cannot edit; “My documents” vs “Shared with me”
@@ -48,16 +51,17 @@ Run `node test.mjs` for the automated tests (43/43 pass).
 - **Sync without cloud:** live same-browser tab sync (BroadcastChannel +
   storage event, real tab count), sync-file export/import for another
   device, and manual-code WebRTC direct device-to-device sync
-- **Collaboration surface:** presence avatars, activity lines labelled
-  “Demo presence (simulated)”, quote-anchored comments with a visible
-  2000-character counter, suggesting mode with accept/reject, activity log
-  recording edits/comments/shares/restores/exports
+- **Collaboration surface:** access avatars (not live presence — no
+  simulated activity anywhere), quote-anchored comments with threaded
+  replies and click-to-flash anchor, 2000-character counter, suggesting
+  mode, notifications, activity log (edits/comments/shares/restores/exports),
+  cross-tab conflict banner with recovered copies in History
 - **Version history:** automatic + manual + named snapshots (author +
   timestamp), simple line diff between versions, restore snapshots current
   state first so nothing is ever lost
 - **Outline/intelligence:** auto table of contents, readability score,
-  reading/speaking time, honest local-storage usage meter, print header/
-  footer/page numbers
+  reading/speaking time, word + character count, honest local-storage
+  usage meter, document-only print/PDF
 - **Quality:** validation + error toasts, empty states, XSS sanitisation of
   imported content, responsive layout, print stylesheet, zero dependencies
 
@@ -68,21 +72,20 @@ Run `node test.mjs` for the automated tests (43/43 pass).
   (user switcher), as the brief permits. Backend sync is the roadmap.
   Today: tab sync, share links, sync files and WebRTC peer codes.
   Link access is not account verification — old links keep their copy.
-- **`.docx` import** — covered by .txt/.md/.html instead; export includes a
-  Word-compatible .doc (see README).
-- **Real-time cursors and @mentions** — need the backend phase. Presence
-  activity in the demo data is simulated and labelled as demo; the open-tab
-  count, however, is real.
+- **`.docx` images/headers/footnotes on import** — text, headings, runs,
+  tables, lists and quotes import; embedded media does not. PDF is
+  print-to-PDF, not a generated binary.
+- **Real-time cursors and @mentions** — need the backend phase. No presence
+  is simulated; avatars show access and the open-tab count is real.
 
 ## With another 2–4 hours I would build
 
 1. A tiny API + SQLite/Postgres backend (the core logic is already
    storage-agnostic) so sharing works across real devices, with the same
    role rules enforced server-side.
-2. Comment threads with @mentions and replies (quote anchoring already ships).
+2. @mentions with notifications (comment threads/replies already ship).
 3. Version diff view and one-click duplicate document.
-4. `.docx` import via a lazy-loaded parser, keeping the zero-dependency
-   default path intact.
+4. `.docx` embedded-image import and a generated-PDF path.
 
 ## Deliverables in this folder
 
@@ -92,6 +95,7 @@ Run `node test.mjs` for the automated tests (43/43 pass).
 - `ARCHITECTURE.md` — design decisions and trade-offs
 - `AI-WORKFLOW.md` — how AI was used, what was rejected, verification
 - `SUBMISSION.md` — this file
+- `VERIFICATION.md` — 30-problem fix/verification table
 
 ## Design system — “CV Gold”
 

@@ -1,7 +1,8 @@
-# AJAIA Docs — Collaborative Document Editor
+# AJAIA Docs — Local-First Document Editor
 
-A lightweight collaborative document editor (inspired by Google Docs, intentionally
-not a clone) built for the Ajaia AI-Native Full Stack Developer assignment.
+A lightweight local-first document editor (inspired by Google Docs, intentionally
+not a clone) built for the Ajaia assessment. Documents are stored **only in
+this browser** unless you export a full backup, a sync file, or a share link.
 **One self-contained `index.html`** — no build step, no dependencies, no paid
 services, works offline. Open the file in any modern browser, or serve the folder
 with any static host.
@@ -19,7 +20,7 @@ with any static host.
 node test.mjs
 ```
 
-43 automated tests cover the pure core logic (permissions, sharing rules,
+56 automated tests cover the pure core logic (permissions, sharing rules,
 import/export conversion, sanitisation, version restore, validation). The test
 extracts the core script from `index.html`, so it tests the exact code that ships.
 
@@ -62,8 +63,11 @@ person's point of view:
   pressing Enter at the end/middle of a heading or quote starts a normal
   Paragraph (Google Docs behaviour). Ctrl+A selects only the document and
   paste inserts plain text at the cursor
-- Insert **tables**, **links** (insert + edit), and **images** (upload ≤ 2 MB
-  embedded as data URI, or by URL); long URLs wrap inside the page
+- Insert **tables**, **links** (insert + edit), **images** (upload ≤ 2 MB
+  embedded as data URI, or by URL), **code blocks** and **horizontal rules**;
+  long URLs wrap inside the page. **Markdown shortcuts** convert as you type
+  (`# ` heading, `- ` bullet, `1. ` numbered, `> ` quote, `---` rule,
+  `**bold**`, `~~strike~~`, `` `code` ``) and a typed URL + space becomes a link
 - **Find & replace** (Ctrl+F / Ctrl+H) with match-case and live match count;
   replacement touches text nodes only, never markup
 - **On-device AI writing assist** panel: summarize, improve clarity, continue
@@ -75,12 +79,14 @@ person's point of view:
 - Autosave with visible save state; word count (formatting-proof) + reading time
 
 **File handling**
-- Import `.txt`, `.md`, `.html` (max **1 MB** — limit stated in the UI and
-  enforced with a clear error) into a new editable document
-- Export as **Markdown** (numbered lists stay numbered, bullets can never
-  become headings, full URLs preserved, tables become Markdown tables, and
-  colour/highlight/alignment/font are preserved as inline HTML spans),
-  **Word-compatible .doc**, or **PDF** via the print stylesheet
+- Import `.txt`, `.md`, `.html` (max **1 MB**) and **`.docx`** (max **5 MB**,
+  parsed in-file: zip + `word/document.xml`, no library) into a new editable
+  document. Markdown import converts links, images, tables, nested lists,
+  quotes, code fences and strikethrough
+- Export as **Markdown** (faithful: ordered lists, full URLs, tables, nested
+  lists, colour/highlight/alignment spans, code fences), **real .docx**
+  (Office Open XML built in-file), Word-compatible .doc, **.txt**,
+  **standalone .html**, or **PDF** via print (document only, no app metadata)
 
 **Sharing & collaboration**
 - Owner / editor / **commenter** / viewer roles; only the owner can share,
@@ -98,10 +104,12 @@ person's point of view:
   **Honest note:** without a server this is link-based access, not account
   verification — anyone holding an old link keeps that copy, so treat links
   like keys (stated in the UI too)
-- Presence avatars for everyone with access; activity lines are clearly
-  labelled **“Demo presence (simulated)”** — not real-time co-editing
-- Comments anchored to the selected quote, with resolve/reopen/delete and a
-  visible **2000-character counter/limit** (no silent truncation)
+- Access avatars show who has access — **not live presence**. There is no
+  simulated viewing activity; the only live presence is the real open-tab
+  count. Revoking access removes the person from access/presence instantly
+- Comments anchored to the selected quote (click the quote to scroll/flash
+  the anchor), **threaded replies**, resolve/reopen/delete, and a visible
+  **2000-character counter/limit** (no silent truncation)
 - **Suggesting mode:** propose a replacement for selected text; owner/editor
   accepts (applied to the document) or rejects
 - Per-document **activity log** recording edits, comments, shares, restores,
@@ -124,7 +132,15 @@ person's point of view:
 - **Outline tab:** table of contents auto-built from headings, readability
   score (Flesch estimate), reading + speaking time
 - Honest **local-storage usage meter** (this browser only, ~5 MB typical quota)
-- Print/PDF output with header, footer and page numbers
+- Print/PDF output is **document only** (no app metadata, headers or status lines)
+- **Full backup / restore:** one JSON file with every document, comment,
+  share, snapshot, user and setting; restore replaces browser state after
+  confirmation. **Cross-tab conflicts** show a banner and keep this tab's
+  version in History as a recovered copy — never a silent overwrite
+- **Notifications** (shares/comments/replies/suggestions/revokes/conflicts,
+  unread count) and a **Settings** surface (spellcheck toggle, theme);
+  inline PWA manifest, with an honest note that a service worker cannot be
+  registered from a single file so offline opening is not claimed
 
 **Quality**
 - Search across titles and body text, most-recent-first ordering
@@ -143,14 +159,15 @@ person's point of view:
   today without a server: live same-browser tab sync, hash-encoded share
   links, sync-file export/import, and manual-code WebRTC device-to-device
   sync. Very large documents make very long links, and clearing browser
-  data deletes local documents — export a sync file to keep them.
+  data deletes local documents — export a **full backup** to keep them.
 - Link-based access is **not account verification** (see Sharing above);
   an “owner” entry on the selected-people list is capped at editor when
   claimed through a link, because identity cannot be proven without accounts.
 - The AI assist is a small **on-device** helper, not a cloud LLM; the Urdu
   mode is a guidance note + English summary, not a full translation.
-- `.docx` import is not supported; `.txt/.md/.html` cover the same user need
-  without a heavy parser dependency.
+- `.docx` import covers paragraphs/headings/runs/tables/lists/quotes;
+  embedded images, headers/footers and footnotes in an imported .docx are
+  not carried over. PDF is print-to-PDF, not a generated PDF binary.
 
 ## Design system — “CV Gold”
 
@@ -180,3 +197,5 @@ properties — still zero external requests):
   toolbar clusters, presence avatars, comments/history cards and a status bar;
   micro-interactions with `prefers-reduced-motion` support; visible gold focus
   rings and ARIA labelling.
+
+See `VERIFICATION.md` for the 30-problem fix/verification table (56/56 tests).

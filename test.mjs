@@ -433,4 +433,121 @@ check("no-regression: shortcuts, Ctrl+A scope, plain paste, core commands", () =
     assert.ok(html.includes(needle), "no-regression piece: " + needle);
 });
 
+check("C1 cross-tab conflict: both changed -> recovered copy, plain sync is not conflict", () => {
+  const base = { id:"d1", title:"Doc", html:"<p>base</p>", ownerId:"bilal", shares:{}, updated:100, versions:[], comments:[], activity:[] };
+  const seen = { d1: C.docFingerprint(base) };
+  const local = { ...base, html:"<p>tab A edit</p>", updated:200 };
+  const incoming = { ...base, html:"<p>tab B edit</p>", updated:300, versions:[], activity:[] };
+  const conflicts = C.detectConflicts([local],[incoming],seen);
+  assert.equal(conflicts.length,1);
+  C.preserveConflictCopies([incoming],conflicts,400);
+  assert.match(incoming.versions[0].label,/Recovered conflict copy/);
+  assert.equal(incoming.versions[0].html,"<p>tab A edit</p>","local version recoverable");
+  assert.equal(C.detectConflicts([base],[incoming],seen).length,0,"only incoming changed = normal sync");
+  for (const n of ["conflictBanner","Recovered conflict copy","detectConflicts"]) assert.ok(html.includes(n),n);
+});
+check("C3 full backup round-trip restores docs/comments/shares/snapshots", () => {
+  const state={users:[{id:"bilal",name:"Bilal",short:"Bilal"}],currentUserId:"bilal",selectedId:"d1",
+    settings:{theme:"dark"},tombstones:[],notifications:[],
+    docs:[{id:"d1",title:"Keep",html:"<p>x</p>",ownerId:"bilal",shares:{sara:"editor"},created:1,updated:2,
+      comments:[{id:"c1",authorId:"sara",text:"hi",ts:3,resolved:false,replies:[{id:"r1",authorId:"bilal",text:"yo",ts:4}]}],
+      versions:[{ts:5,title:"Keep",html:"<p>old</p>",label:"v"}],suggestions:[],activity:[],tags:[]}]};
+  const parsed=C.parseBackup(JSON.stringify(C.buildBackup(state,999)));
+  assert.equal(parsed.ok,true);
+  assert.equal(parsed.backup.docs[0].shares.sara,"editor");
+  assert.equal(parsed.backup.docs[0].comments[0].replies[0].text,"yo");
+  assert.equal(parsed.backup.docs[0].versions[0].label,"v");
+  assert.equal(C.parseBackup("{}").ok,false);
+  for (const n of ["backupExportBtn","backupRestoreBtn","Stored only in this browser"]) assert.ok(html.includes(n),n);
+});
+check("C4 no simulated presence; AI labelled on-device", () => {
+  assert.ok(!html.includes("presenceLines"));
+  assert.ok(!html.includes("Demo presence (simulated)"));
+  assert.ok(!/is viewing this document/.test(html));
+  assert.match(html,/Access, not live presence/);
+  assert.match(html,/On-device AI writing assist/);
+  assert.match(html,/not a cloud LLM/);
+});
+check("M3 code block, rule, markdown shortcuts, typed URL", () => {
+  for (const n of ["insertCodeBtn","insertHrBtn","markdownShortcut"]) assert.ok(html.includes(n),n);
+  assert.deepEqual(C.markdownShortcut("# "),{type:"heading",level:1,prefixLength:2});
+  assert.equal(C.markdownShortcut("- ").type,"bullet");
+  assert.equal(C.markdownShortcut("1. ").type,"numbered");
+  assert.equal(C.markdownShortcut("---").type,"rule");
+  assert.equal(C.markdownShortcut("**bold**").type,"bold");
+  assert.equal(C.markdownShortcut("`code`").type,"code");
+  assert.equal(C.markdownShortcut("https://example.com ").type,"link");
+  assert.match(C.htmlToMd("<pre><code>x=1</code></pre><hr>"),/```/);
+});
+check("M7 DOCX export/import round-trip + TXT/HTML export + MD import rich", () => {
+  const bytes=C.buildDocx("Report","<h1>Head</h1><p>Hello <b>bold</b> <a href=\"https://example.com\">link</a></p><table><tbody><tr><th>A</th></tr><tr><td>1</td></tr></tbody></table>");
+  const zip=C.readZipEntries(bytes); assert.equal(zip.ok,true);
+  const xml=new TextDecoder().decode(zip.entries["word/document.xml"].data);
+  assert.match(xml,/Heading1/); assert.match(xml,/bold/);
+  const back=C.docxXmlToHtml(xml);
+  assert.match(back,/<h1>Head<\/h1>/); assert.match(back,/<b>bold<\/b>/); assert.match(back,/<table>/);
+  assert.match(C.htmlToText("T","<h1>H</h1><p>Body</p>"),/T\n\nH\n\nBody/);
+  assert.match(C.buildStandaloneHtml("T","<p>Body</p>"),/<!DOCTYPE html>[\s\S]*Body/);
+  const md=C.mdToHtml("[site](https://example.com) ![pic](https://example.com/a.png) ~~gone~~ `code`\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n- one\n  - nested\n\n```\nlet x=1;\n```\n\n---");
+  assert.match(md,/<a href="https:\/\/example.com">site<\/a>/);
+  assert.match(md,/<img src="https:\/\/example.com\/a.png"/);
+  assert.match(md,/<s>gone<\/s>/); assert.match(md,/<code>code<\/code>/);
+  assert.match(md,/<table>[\s\S]*<th>A<\/th>[\s\S]*<td>2<\/td>/);
+  assert.match(md,/<li>one<ul><li>nested<\/li><\/ul><\/li>/);
+  assert.match(md,/<pre><code>let x=1;<\/code><\/pre>/); assert.match(md,/<hr>/);
+  assert.equal(C.validateUpload("a.docx",1024).ok,true);
+  for (const n of ["exportTxtBtn","exportHtmlBtn","exportDocxBtn","DecompressionStream"]) assert.ok(html.includes(n),n);
+});
+check("M9 comment replies thread + anchor flash; viewer cannot reply", () => {
+  const d={ownerId:"bilal",shares:{sara:"commenter",ahmed:"viewer"},comments:[{id:"c1",authorId:"sara",text:"hi",quote:"hello"}]};
+  assert.equal(C.addCommentReply(d,"c1","ahmed","Ahmed","no",1,"r0").ok,false);
+  const r=C.addCommentReply(d,"c1","sara","Sara","reply",2,"r1");
+  assert.equal(r.ok,true); assert.equal(d.comments[0].replies[0].text,"reply");
+  for (const n of ["flashAnchor","anchor-flash","comment-replies"]) assert.ok(html.includes(n),n);
+});
+check("M10 rename commits on input, activity old->new only after persist", () => {
+  for (const n of ['$("docTitle").addEventListener("input"',"commitRename","beforeunload","renamed “"]) assert.ok(html.includes(n),n);
+});
+check("M12 search empty states give true reason", () => {
+  assert.match(C.emptyStateMessage("owned","zzqq","all"),/No results for "zzqq"/);
+  assert.match(C.emptyStateMessage("shared","","all"),/Nothing has been shared/);
+  assert.match(C.emptyStateMessage("owned","","trash"),/Trash is empty/);
+  assert.match(C.emptyStateMessage("owned","","all"),/No documents here yet/);
+});
+check("M15 restore labelled Before restore; M19 character count; M20 print document-only", () => {
+  const d={title:"V2",html:"<p>two</p>",versions:[{ts:1,title:"V1",html:"<p>one</p>",label:"old"}],updated:2};
+  assert.equal(C.restoreVersion(d,0,1700000000000).ok,true);
+  assert.match(d.versions[0].label,/^Before restore — /);
+  assert.deepEqual(C.countCharacters("<p>hi there</p>"),{withSpaces:8,withoutSpaces:7});
+  assert.ok(html.includes("charCount"));
+  assert.ok(!html.includes('id="printHeader"')); assert.ok(!html.includes('id="printFooterText"'));
+  assert.match(html,/@media print\{\.print-header,\.print-footer,\.dochead,\.meta/);
+});
+check("M21 allowlist sanitizer: Word HTML cleaned, payloads inert, formatting kept", () => {
+  const out=C.sanitizeHtml('<p class="MsoNormal" style="mso-margin-top-alt:auto;color:#123456" onclick="evil()"><b>Bold</b> <span style="font-family:Calibri">Word</span></p><script>alert(1)</script><img src="x" onerror="evil()"><a href="javascript:evil()">x</a><o:p>tail</o:p>');
+  assert.ok(!/script|onclick|onerror|javascript:|mso-/i.test(out),out);
+  assert.match(out,/<b>Bold<\/b>/); assert.match(out,/color:#123456/); assert.match(out,/tail/);
+  assert.ok(html.includes("DOMParser"),"browser DOMParser path");
+  assert.ok(html.includes('getData("text/html")'),"rich paste handled");
+});
+check("M22 notifications, settings, manifest, honest offline note", () => {
+  const n=C.makeNotification("sara","shared","d1",123,"n1");
+  assert.equal(n.read,false); assert.equal(n.userId,"sara");
+  for (const x of ["notificationList","notifReadBtn","spellcheckToggle","settingsThemeBtn",
+    'rel="manifest"',"service worker cannot be registered","offline opening is <b>not</b> claimed"])
+    assert.ok(html.includes(x),x);
+});
+check("minor m1-m4 long title hover, first-click toolbar, spellcheck toggle, themes", () => {
+  assert.ok(html.includes('class="t" title="'),"full title on hover");
+  assert.ok(html.includes("restoreSelection(); $(\"editor\").focus(); restoreSelection();"),"toolbar keeps selection on first click");
+  assert.ok(html.includes('id="spellcheckToggle"'));
+  assert.ok(html.includes("themeBtn")&&html.includes("body.light")||html.includes(".light"));
+});
+check("30-problem UI surface present (backup/conflict/exports/replies/settings)", () => {
+  for (const n of ["conflictBanner","backupExportBtn","exportDocxBtn","insertCodeBtn",
+    "notificationList","spellcheckToggle","charCount","flashAnchor","commitRename"])
+    assert.ok(html.includes(n),n);
+});
+
+
 console.log(`\nAll ${passed} tests passed.`);

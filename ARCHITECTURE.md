@@ -27,7 +27,7 @@ break because a free-tier backend went to sleep.
    sizeValueFor/lineSpacingValue` — which block style the dropdown shows,
    what Enter does in a heading, list-nesting limits, current size/spacing).
    Because it is pure, `test.mjs` extracts and unit-tests the exact shipped
-   code with Node's built-in assert — 43 tests, no framework.
+   code with Node's built-in assert — 56 tests, no framework.
 2. **App layer** — state, rendering, and event wiring. One `state` object
    (`users`, `currentUserId`, `selectedId`, `docs[]`) is the single source of
    truth; every mutation ends in `persist()` + a targeted re-render.
@@ -71,18 +71,18 @@ WebRTC offer/answer codes for direct device-to-device sync (public STUN
 only for peer discovery; no document server; strict NATs may block it).
 Real accounts/cloud/CRDT remain the backend roadmap. The AI assist panel is deliberately on-device
 (extractive summary + rule-based rewriting, no API key, no network) and is
-labelled as such in the UI; presence activity is labelled “Demo presence
-(simulated)” rather than presented as real-time collaboration.
+labelled as such in the UI; simulated presence was removed entirely —
+avatars mean access and the open-tab count is the only live presence.
 
 ## Prioritisation decisions (and what was rejected)
 
 - **Roles before real-time.** Correct owner/editor/commenter/viewer semantics — including
   a genuinely read-only viewer UI and owner-only share/revoke — demonstrate more
   product judgement than fake live cursors. Presence is shown honestly as
-  “with access” avatars plus simulated activity, not pretend sync.
-- **Import .txt/.md/.html, not .docx.** Same user need (turn a file into an
-  editable doc), a fraction of the risk. Limits (1 MB, types) are stated in the
-  UI and enforced in the core, with tests.
+  “with access” avatars plus a real open-tab count, not pretend sync.
+- **Import .txt/.md/.html/.docx without libraries.** DOCX zip/XML parsing
+  lives in the pure core. Limits (1 MB text / 5 MB docx, types) are stated
+  in the UI and enforced in the core, with tests.
 - **Restore never destroys.** Restoring a version snapshots the current state
   first — a small decision that prevents the worst data-loss footgun.
 - **Sanitise on every boundary** (import, save, render). Imported HTML is
@@ -95,7 +95,7 @@ labelled as such in the UI; presence activity is labelled “Demo presence
 
 ## Verification
 
-- `node test.mjs` — 43/43 pass (permissions incl. commenter/viewer comment
+- `node test.mjs` — 56/56 pass (permissions incl. commenter/viewer comment
   rules, sharing modes + people list + share links, sync-bundle merge, conversion
   incl. numbered lists/tables/URLs, sanitisation, find & replace, AI assist,
   .doc export, auto-snapshot policy, no-external-dependency assertions).
@@ -105,3 +105,21 @@ labelled as such in the UI; presence activity is labelled “Demo presence
 - Manual flow check: switch users → owned/shared lists, viewer read-only,
   share/revoke, import, snapshot/restore, comment/resolve, export, refresh
   persistence.
+
+## 30-problem delivery round (2026-12-19)
+
+- **Conflict safety:** sync merges compare against the last-synced fingerprint
+  per document; when both tabs changed a document, a banner shows and this
+  tab's version is preserved in History as a recovered conflict copy.
+- **Backup:** full-state JSON backup/restore (documents, comments incl.
+  replies, shares, snapshots, users, settings, notifications) with confirm.
+- **Sanitizer:** browser `DOMParser` + allowlist serializer for tags/attrs/CSS;
+  the pure core applies the identical allowlist in Node tests. Word HTML
+  (`mso-` styles, `o:p`) is cleaned; scripts/handlers/`javascript:` never survive.
+- **DOCX without libraries:** zip central-directory reader (stored +
+  deflate-raw via `DecompressionStream`) and an Office Open XML writer
+  (stored zip + CRC32) live in the pure core and round-trip in tests.
+- **Honesty:** simulated presence removed; avatars mean access, tab count is
+  the only live presence; AI assist is labelled on-device; PWA manifest is
+  inline but no service-worker/offline claim is made from a single file.
+  See `VERIFICATION.md` (56/56 tests).

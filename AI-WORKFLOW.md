@@ -18,7 +18,7 @@ everything myself before calling it done.
   shipped core (extracted from `index.html`), covering the risky rules:
   who can view/edit/share, upload limits, XSS sanitisation, and
   restore-never-loses-work, share-link round-trip, and the on-device AI
-  assist, sharing modes, sync-bundle merge. 43 tests, all passing.
+  assist, sharing modes, sync-bundle merge. 56 tests, all passing.
 
 ## What I changed or rejected from AI output
 
@@ -26,8 +26,8 @@ everything myself before calling it done.
   bundled editor library; I rejected it — bundle weight and build steps add
   reviewer friction and failure modes without visible benefit in this timebox.
 - **Rejected fake real-time collaboration.** Simulated cursors would look
-  impressive but misrepresent the product. Demo presence activity is labelled
-  “Demo presence (simulated)”; the real sync that does exist — same-browser
+  impressive but misrepresent the product. Simulated presence was deleted;
+  the real sync that does exist — same-browser
   tab sync with a real tab count, share links, sync files, manual WebRTC
   peer codes — is described exactly, including that link access without a
   server is not account verification.
@@ -41,7 +41,7 @@ everything myself before calling it done.
 
 ## How I verified correctness, UX and reliability
 
-- Ran the automated suite (`node test.mjs` — 43/43 pass) and syntax-checked
+- Ran the automated suite (`node test.mjs` — 56/56 pass) and syntax-checked
   both script blocks; confirmed no external scripts/styles/CDN in the file
   (WebRTC STUN peer discovery is user-initiated and disclosed).
 - Walked the product as each seeded user: Bilal (owner), Sara (editor),
@@ -59,3 +59,10 @@ Boilerplate UI/CSS, the Markdown ⇄ HTML converters, and test scaffolding —
 hours of typing compressed into reviewable chunks. The judgement calls
 (scope, roles-first, honest presence, no-backend deployment) were mine; AI
 executed them fast.
+
+- **30-problem round:** tester report treated as the contract — every
+  C/M/m item mapped in `VERIFICATION.md`, root-cause fixes (allowlist
+  sanitizer, conflict fingerprints, backup/restore, DOCX zip/XML in core),
+  simulated presence deleted rather than relabelled, and 13 new automated
+  tests added (56/56 pass). Browser-only checks are marked pending human
+  verification instead of claimed.
