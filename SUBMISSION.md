@@ -10,7 +10,7 @@
 Open the live URL (or `index.html`). No sign-up, no install. Use the
 **“Acting as”** switcher (top right) to switch between the seeded users:
 **Bilal** (owner), **Sara** (editor), **Ahmed** (viewer, read-only).
-Run `node test.mjs` for the automated tests (36/36 pass).
+Run `node test.mjs` for the automated tests (43/43 pass).
 
 ## What works end to end
 
@@ -21,9 +21,14 @@ Run `node test.mjs` for the automated tests (36/36 pass).
   History/AI/Suggest/Outline as drawers; touch toolbar; no clipped title/text
 - **Dark/light theme, focus mode, reading mode, page colours, English/Urdu
   RTL interface toggle, voice typing** (Web Speech API, English/اردو)
-- **Rich text:** bold, italic, underline, strikethrough, H1–H3, quote, font
-  family + size, text colour/highlight (explicit Apply buttons), lists,
-  justify alignment, undo/redo, clear formatting; toolbar shows current style
+- **Rich text:** bold, italic, underline, strikethrough, Title, Subtitle,
+  H1–H6, quote, 8 font families (incl. Urdu Nastaliq/Naskh), named + point
+  sizes (8–48 pt), line spacing 1.0/1.15/1.5/2.0, text colour/highlight
+  (explicit Apply buttons — default colour applies unchanged), lists with
+  Tab/Shift+Tab nesting to 3 levels, justify alignment, undo/redo, clear
+  formatting; toolbar dropdowns always show the caret's current
+  block/font/size/spacing, headings convert back to Paragraph, and Enter in
+  a heading/quote starts a Paragraph
 - **Insert** tables, links (insert/edit), images (upload ≤ 2 MB or URL);
   long URLs wrap; **find & replace** with match count
 - **On-device AI assist:** summarize / improve clarity / continue / tone /

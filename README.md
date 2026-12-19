@@ -19,7 +19,7 @@ with any static host.
 node test.mjs
 ```
 
-36 automated tests cover the pure core logic (permissions, sharing rules,
+43 automated tests cover the pure core logic (permissions, sharing rules,
 import/export conversion, sanitisation, version restore, validation). The test
 extracts the core script from `index.html`, so it tests the exact code that ships.
 
@@ -48,11 +48,20 @@ person's point of view:
   **English/Urdu (RTL) interface toggle** for the main labels
 - **Voice typing** via the browser Web Speech API (English / اردو choice;
   support and microphone permission vary by browser — the UI says so)
-- Rich text: bold, italic, underline, strikethrough, headings, quote, font
-  family + size, text colour + highlight (with explicit Apply buttons, so
-  confirming the picker with the unchanged default colour still applies),
-  bulleted/numbered lists, left/centre/right/**justify** alignment, clear
-  formatting; toolbar dropdowns always show the current block/font/size
+- Rich text: bold, italic, underline, strikethrough, **Title, Subtitle,
+  Heading 1–6**, quote, 8 font families (incl. Noto Nastaliq Urdu / Naskh
+  Arabic system stacks), named sizes (Small/Normal/Large/Huge) **plus point
+  sizes 8–48 pt**, line spacing (1.0 / 1.15 / 1.5 / 2.0), text colour +
+  highlight (explicit Apply buttons, so confirming the picker with the
+  unchanged default colour still applies), bulleted/numbered lists with
+  **Tab / Shift+Tab nesting up to 3 levels** (level markers/numbering,
+  indent/outdent toolbar buttons, empty nested item outdents then exits),
+  left/centre/right/**justify** alignment, clear formatting. Toolbar
+  dropdowns always show the current block style, font, size and spacing at
+  the caret, so a heading can always be converted back to Paragraph;
+  pressing Enter at the end/middle of a heading or quote starts a normal
+  Paragraph (Google Docs behaviour). Ctrl+A selects only the document and
+  paste inserts plain text at the cursor
 - Insert **tables**, **links** (insert + edit), and **images** (upload ≤ 2 MB
   embedded as data URI, or by URL); long URLs wrap inside the page
 - **Find & replace** (Ctrl+F / Ctrl+H) with match-case and live match count;

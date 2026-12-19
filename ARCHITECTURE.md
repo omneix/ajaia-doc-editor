@@ -21,14 +21,22 @@ break because a free-tier backend went to sleep.
    find & replace over text nodes, hash share-link encode/decode, on-device
    AI assist, .doc export, auto-snapshot policy, version snapshot/restore,
    commenter permissions, access modes/people list, organisation filters,
-   readability/TOC/diff, suggestions, storage estimate, and sync-bundle
-   build/parse/merge (newer copy wins).
+   readability/TOC/diff, suggestions, storage estimate, sync-bundle
+   build/parse/merge (newer copy wins), and formatting decisions
+   (`blockStyleOf/formatBlockTag/enterAction/listTabAction/listEnterAction/
+   sizeValueFor/lineSpacingValue` — which block style the dropdown shows,
+   what Enter does in a heading, list-nesting limits, current size/spacing).
    Because it is pure, `test.mjs` extracts and unit-tests the exact shipped
-   code with Node's built-in assert — 36 tests, no framework.
+   code with Node's built-in assert — 43 tests, no framework.
 2. **App layer** — state, rendering, and event wiring. One `state` object
    (`users`, `currentUserId`, `selectedId`, `docs[]`) is the single source of
    truth; every mutation ends in `persist()` + a targeted re-render.
 3. **Editor surface** — `contenteditable` with `document.execCommand` formatting.
+   Toolbar state is driven by the real selection (`selectionchange` reads the
+   block/inline style at the caret); heading Enter splits then converts the
+   new block to Paragraph; Tab/Shift+Tab indent/outdent list items (max
+   3 levels); point sizes convert only the newly-sized run to an inline
+   `font-size: Npt` style.
    Deprecated but universally supported, dependency-free, and more than enough
    for this slice; a framework editor (ProseMirror/TipTap) was rejected because
    its bundle/build weight buys nothing the reviewer can see in this timebox.
@@ -87,7 +95,7 @@ labelled as such in the UI; presence activity is labelled “Demo presence
 
 ## Verification
 
-- `node test.mjs` — 36/36 pass (permissions incl. commenter/viewer comment
+- `node test.mjs` — 43/43 pass (permissions incl. commenter/viewer comment
   rules, sharing modes + people list + share links, sync-bundle merge, conversion
   incl. numbered lists/tables/URLs, sanitisation, find & replace, AI assist,
   .doc export, auto-snapshot policy, no-external-dependency assertions).

@@ -162,6 +162,13 @@ input[type=color]:hover{transform:translateY(-1px)}
 #editor h1{font-family:var(--serif);font-size:36px;font-weight:850;letter-spacing:-.03em;line-height:1.14;margin:.35em 0 .45em;color:#131110}
 #editor h2{font-family:var(--serif);font-size:25px;font-weight:800;letter-spacing:-.02em;margin:1em 0 .35em;color:#131110}
 #editor h3{font-family:var(--serif);font-size:19px;font-weight:800;margin:1em 0 .3em;color:#5c564c}
+#editor h4{font-family:var(--serif);font-size:17px;font-weight:800;margin:1em 0 .3em;color:#5c564c}
+#editor h5{font-family:var(--sans);font-size:14px;font-weight:850;letter-spacing:.04em;margin:1em 0 .3em;color:#5c564c}
+#editor h6{font-family:var(--sans);font-size:12.5px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;margin:1em 0 .3em;color:#8a8172}
+#editor .doc-title{font-family:var(--serif);font-size:44px;font-weight:850;letter-spacing:-.035em;line-height:1.08;margin:.2em 0 .35em;color:#131110}
+#editor .doc-subtitle{font-family:var(--serif);font-size:20px;font-weight:600;font-style:italic;line-height:1.45;margin:.2em 0 .8em;color:#5c564c}
+#editor ul ul{list-style-type:circle}#editor ul ul ul{list-style-type:square}
+#editor ol ol{list-style-type:lower-alpha}#editor ol ol ol{list-style-type:lower-roman}
 #editor p{margin:.55em 0}
 #editor ul,#editor ol{padding-left:1.5em}#editor li{margin:.3em 0}
 #editor blockquote{border-left:4px solid var(--gold-main);margin:1.1em 0;padding:.55em 1.1em;color:#5c564c;font-style:italic;
@@ -246,7 +253,8 @@ body[data-page="white"] .paper{background:#fff}
 body[data-page="gold"] .paper{background:linear-gradient(180deg,#fff8df,#f5efe0)}
 body[data-page="dark"] .paper{background:linear-gradient(180deg,#221e19,#131110);color:#f5efe0}
 body[data-page="dark"] #editor h1,body[data-page="dark"] #editor h2{color:#f5efe0}
-body[data-page="dark"] #editor h3{color:#f0c94a}
+body[data-page="dark"] #editor h3,body[data-page="dark"] #editor h4,body[data-page="dark"] #editor h5,body[data-page="dark"] #editor h6,body[data-page="dark"] #editor .doc-subtitle{color:#f0c94a}
+body[data-page="dark"] #editor .doc-title{color:#f5efe0}
 .org-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .org-grid select,.org-grid input{width:100%;min-width:0}
 .storage-meter{height:8px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden;margin:7px 0}
@@ -409,19 +417,36 @@ body[data-page="dark"] #editor h3{color:#f0c94a}
     <div class="toolbar" id="toolbar" role="toolbar" aria-label="Formatting">
       <span class="tgroup" role="group" aria-label="History"><button class="tbtn" data-cmd="undo" title="Undo" aria-label="Undo">↩</button>
       <button class="tbtn" data-cmd="redo" title="Redo" aria-label="Redo">↪</button></span><span class="sep"></span><span class="tgroup" role="group" aria-label="Style">
-      <select id="blockSel" aria-label="Block style">
-        <option value="p">Paragraph</option><option value="h1">Heading 1</option>
+      <select id="blockSel" aria-label="Block style" title="Block style">
+        <option value="p">Paragraph</option><option value="title">Title</option>
+        <option value="subtitle">Subtitle</option><option value="h1">Heading 1</option>
         <option value="h2">Heading 2</option><option value="h3">Heading 3</option>
-        <option value="blockquote">Quote</option>
+        <option value="h4">Heading 4</option><option value="h5">Heading 5</option>
+        <option value="h6">Heading 6</option><option value="blockquote">Quote</option>
       </select>
-      <select id="fontSel" aria-label="Font family">
+      <select id="fontSel" aria-label="Font family" title="Font family">
         <option value="">Font</option><option value="Georgia, serif">Georgia</option>
         <option value="'Times New Roman', serif">Times</option><option value="Arial, sans-serif">Arial</option>
+        <option value="Verdana, sans-serif">Verdana</option><option value="Tahoma, sans-serif">Tahoma</option>
         <option value="'Segoe UI', sans-serif">Segoe UI</option><option value="'Courier New', monospace">Courier</option>
+        <option value="'Noto Nastaliq Urdu','Noto Naskh Arabic',serif">اردو Nastaliq</option>
+        <option value="'Noto Naskh Arabic','Noto Nastaliq Urdu',serif">اردو Naskh</option>
       </select>
-      <select id="sizeSel" aria-label="Font size">
-        <option value="">Size</option><option value="2">Small</option><option value="3">Normal</option>
+      <select id="sizeSel" aria-label="Font size" title="Font size">
+        <option value="2">Small</option><option value="3" selected>Normal</option>
         <option value="5">Large</option><option value="7">Huge</option>
+        <option value="pt:8">8 pt</option><option value="pt:9">9 pt</option>
+        <option value="pt:10">10 pt</option><option value="pt:11">11 pt</option>
+        <option value="pt:12">12 pt</option><option value="pt:14">14 pt</option>
+        <option value="pt:16">16 pt</option><option value="pt:18">18 pt</option>
+        <option value="pt:20">20 pt</option><option value="pt:24">24 pt</option>
+        <option value="pt:28">28 pt</option><option value="pt:32">32 pt</option>
+        <option value="pt:36">36 pt</option><option value="pt:48">48 pt</option>
+      </select>
+      <select id="lineSel" aria-label="Line spacing" title="Line spacing">
+        <option value="">Spacing</option><option value="1">1.0</option>
+        <option value="1.15">1.15</option><option value="1.5">1.5</option>
+        <option value="2">2.0</option>
       </select></span><span class="sep"></span><span class="tgroup" role="group" aria-label="Formatting">
       <button class="tbtn" data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button>
       <button class="tbtn" data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button>
@@ -430,7 +455,9 @@ body[data-page="dark"] #editor h3{color:#f0c94a}
       <label class="small">Text <input type="color" id="foreColor" value="#131110"></label><button class="tbtn applycolor" id="applyFore" title="Apply text colour (works even if unchanged)">Apply</button>
       <label class="small">Highlight <input type="color" id="hiliteColor" value="#fff3a3"></label><button class="tbtn applycolor" id="applyHilite" title="Apply highlight (works even if unchanged)">Apply</button><span class="sep"></span>
       <button class="tbtn" data-cmd="insertUnorderedList" title="Bulleted list">•≡</button>
-      <button class="tbtn" data-cmd="insertOrderedList" title="Numbered list">1≡</button><span class="sep"></span>
+      <button class="tbtn" data-cmd="insertOrderedList" title="Numbered list">1≡</button>
+      <button class="tbtn" id="outdentBtn" title="Decrease indent (Shift+Tab)" aria-label="Decrease indent">⇤</button>
+      <button class="tbtn" id="indentBtn" title="Increase indent (Tab)" aria-label="Increase indent">⇥</button><span class="sep"></span>
       <button class="tbtn" data-cmd="justifyLeft" title="Align left">⬅</button>
       <button class="tbtn" data-cmd="justifyCenter" title="Align centre">↔</button>
       <button class="tbtn" data-cmd="justifyRight" title="Align right">➡</button>
@@ -849,7 +876,11 @@ body[data-page="dark"] #editor h3{color:#f0c94a}
     (node.children || []).forEach(function (ch) {
       if (ch.tag === "#text") { if (ch.text.trim()) out.push(escMdText(ch.text.trim())); return; }
       var t = ch.tag, align = alignOf(ch);
-      if (/^h[1-6]$/.test(t)) {
+      if ((" " + ((ch.attrs && ch.attrs.class) || "") + " ").indexOf(" doc-title ") !== -1) {
+        out.push("# " + inlineNodeMd(ch).trim());
+      } else if ((" " + ((ch.attrs && ch.attrs.class) || "") + " ").indexOf(" doc-subtitle ") !== -1) {
+        out.push("*" + inlineNodeMd(ch).trim() + "*");
+      } else if (/^h[1-6]$/.test(t)) {
         var lvl = Math.min(6, +t[1]);
         out.push(new Array(lvl + 1).join("#") + " " + inlineNodeMd(ch).trim());
       } else if (t === "p" || t === "div" || t === "section" || t === "article") {
@@ -1296,6 +1327,55 @@ body[data-page="dark"] #editor h3{color:#f0c94a}
     if (data.accessMode === "people") return null;
     return ["editor", "commenter"].indexOf(data.linkRole || data.role) !== -1 ? (data.linkRole || data.role) : "viewer";
   }
+  /* --- formatting helpers (pure, unit-tested) --- */
+  var BLOCK_STYLES = ["p", "title", "subtitle", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote"];
+  function blockStyleOf(tag, className) {
+    var cls = " " + String(className || "") + " ";
+    if (cls.indexOf(" doc-title ") !== -1) return "title";
+    if (cls.indexOf(" doc-subtitle ") !== -1) return "subtitle";
+    var t = String(tag || "").toLowerCase();
+    return BLOCK_STYLES.indexOf(t) !== -1 ? t : "p";
+  }
+  function formatBlockTag(style) {
+    if (style === "title") return "h1";
+    if (style === "subtitle") return "p";
+    return BLOCK_STYLES.indexOf(style) !== -1 ? style : "p";
+  }
+  function isHeadingLike(style) {
+    return ["title", "subtitle", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote"].indexOf(style) !== -1;
+  }
+  /* Enter in a heading/quote/title/subtitle: next block is a Paragraph. */
+  function enterAction(style, atStart, isEmpty) {
+    if (!isHeadingLike(style)) return "default";
+    if (isEmpty) return "convert-to-paragraph";
+    if (atStart) return "paragraph-before";
+    return "split-to-paragraph";
+  }
+  /* Tab nesting capped at 3 levels; empty nested item outdents, then exits. */
+  function listTabAction(level, shiftKey) {
+    if (shiftKey) return level > 1 ? "outdent" : "outdent-exit";
+    return level >= 3 ? "max-level" : "indent";
+  }
+  function listEnterAction(level, isEmpty) {
+    if (!isEmpty) return "default";
+    return level > 1 ? "outdent" : "exit-list";
+  }
+  var POINT_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48];
+  function sizeValueFor(inlinePt, fontSizeAttr) {
+    var pt = parseFloat(inlinePt);
+    if (pt && POINT_SIZES.indexOf(Math.round(pt)) !== -1 && Math.abs(pt - Math.round(pt)) < 0.01)
+      return "pt:" + Math.round(pt);
+    var n = String(fontSizeAttr || "");
+    return ["1", "2", "3", "4", "5", "6", "7"].indexOf(n) !== -1 ? n : "3";
+  }
+  var LINE_SPACINGS = ["1", "1.15", "1.5", "2"];
+  function lineSpacingValue(v) {
+    var n = parseFloat(v);
+    if (!n) return "";
+    for (var i = 0; i < LINE_SPACINGS.length; i++)
+      if (Math.abs(n - parseFloat(LINE_SPACINGS[i])) < 0.01) return LINE_SPACINGS[i];
+    return "";
+  }
   g.DocCore = {
     MAX_UPLOAD_BYTES: MAX_UPLOAD_BYTES, escapeHtml: escapeHtml, stripTags: stripTags,
     countWords: countWords, readingTimeMin: readingTimeMin, roleOf: roleOf,
@@ -1315,7 +1395,11 @@ body[data-page="dark"] #editor h3{color:#f0c94a}
     decideSuggestion: decideSuggestion, storageUsage: storageUsage,
     buildSyncBundle: buildSyncBundle, parseSyncBundle: parseSyncBundle, mergeDocs: mergeDocs,
     ACCESS_MODES: ACCESS_MODES, PEOPLE_ROLES: PEOPLE_ROLES, setAccessMode: setAccessMode,
-    addAllowedPerson: addAllowedPerson, removeAllowedPerson: removeAllowedPerson, roleForLinkImport: roleForLinkImport
+    addAllowedPerson: addAllowedPerson, removeAllowedPerson: removeAllowedPerson, roleForLinkImport: roleForLinkImport,
+    BLOCK_STYLES: BLOCK_STYLES, blockStyleOf: blockStyleOf, formatBlockTag: formatBlockTag,
+    isHeadingLike: isHeadingLike, enterAction: enterAction, listTabAction: listTabAction,
+    listEnterAction: listEnterAction, POINT_SIZES: POINT_SIZES, sizeValueFor: sizeValueFor,
+    LINE_SPACINGS: LINE_SPACINGS, lineSpacingValue: lineSpacingValue
   };
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
@@ -1602,19 +1686,38 @@ body[data-page="dark"] #editor h3{color:#f0c94a}
   }
   $("editor").addEventListener("keyup", saveSelection);
   $("editor").addEventListener("mouseup", saveSelection);
+  function caretBlock() {
+    var sel = window.getSelection();
+    if (!sel || !sel.anchorNode || !$("editor").contains(sel.anchorNode)) return null;
+    var node = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+    while (node && node !== $("editor")) {
+      if (/^(H1|H2|H3|H4|H5|H6|BLOCKQUOTE|P|LI|DIV)$/.test(node.tagName)) return node;
+      node = node.parentElement;
+    }
+    return null;
+  }
   function syncToolbar() {
     saveSelection();
     var sel = window.getSelection();
     if (!sel || !sel.anchorNode || !$("editor").contains(sel.anchorNode)) return;
-    var node = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
-    var block = node && node.closest ? node.closest("h1,h2,h3,blockquote,p,li,div") : null;
+    var block = caretBlock();
     if (block) {
-      var tag = block.tagName.toLowerCase();
-      $("blockSel").value = ["h1","h2","h3","blockquote"].indexOf(tag) !== -1 ? tag : "p";
+      /* Dropdown always shows the REAL style of the block at the caret,
+         so choosing Paragraph from a heading always fires and converts. */
+      $("blockSel").value = C.blockStyleOf(block.tagName, block.className);
+      $("lineSel").value = C.lineSpacingValue(block.style && block.style.lineHeight);
     }
+    /* Font size: inline pt style wins, then legacy font size, else Normal. */
+    var node = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+    var inlinePt = "", fontAttr = "";
+    for (var el = node; el && el !== $("editor"); el = el.parentElement) {
+      /* Innermost size wins: stop at the first pt style OR legacy size. */
+      if (el.style && el.style.fontSize) { inlinePt = el.style.fontSize; break; }
+      if (el.tagName === "FONT" && el.getAttribute("size")) { fontAttr = el.getAttribute("size"); break; }
+    }
+    try { if (!fontAttr) fontAttr = document.queryCommandValue("fontSize"); } catch (e) {}
+    $("sizeSel").value = C.sizeValueFor(inlinePt, fontAttr);
     try {
-      var size = document.queryCommandValue("fontSize");
-      if (size) $("sizeSel").value = String(size);
       var fam = document.queryCommandValue("fontName");
       if (fam) {
         var opts = Array.prototype.map.call($("fontSel").options, function (o) { return o.value; });
@@ -1623,19 +1726,192 @@ body[data-page="dark"] #editor h3{color:#f0c94a}
       }
     } catch (e) {}
   }
-  $("blockSel").addEventListener("change", function () { restoreSelection(); exec("formatBlock", this.value); syncToolbar(); });
-  $("sizeSel").addEventListener("change", function () { if (this.value) { restoreSelection(); exec("fontSize", this.value); } });
-  $("fontSel").addEventListener("change", function () { if (this.value) { restoreSelection(); exec("fontName", this.value); } });
+  function applyBlockStyle(style) {
+    restoreSelection(); $("editor").focus();
+    var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return;
+    if (typeof suggestingMode !== "undefined" && suggestingMode)
+      return toast("Suggesting mode is on — propose the change instead of editing directly.", true);
+    document.execCommand("formatBlock", false, C.formatBlockTag(style));
+    var block = caretBlock();
+    if (block) {
+      block.classList.remove("doc-title", "doc-subtitle");
+      if (style === "title") block.classList.add("doc-title");
+      if (style === "subtitle") block.classList.add("doc-subtitle");
+    }
+    $("blockSel").value = style;
+    queueSave(); saveSelection();
+  }
+  $("blockSel").addEventListener("change", function () { applyBlockStyle(this.value); });
+  function applyFontSize(value) {
+    restoreSelection(); $("editor").focus();
+    var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return;
+    if (typeof suggestingMode !== "undefined" && suggestingMode)
+      return toast("Suggesting mode is on — propose the change instead of editing directly.", true);
+    if (value.indexOf("pt:") === 0) {
+      /* Mark pre-existing Huge (size=7) runs so only the new run converts. */
+      var existing = $("editor").querySelectorAll('font[size="7"]');
+      Array.prototype.forEach.call(existing, function (f) { f.setAttribute("data-keep-size", "1"); });
+      document.execCommand("fontSize", false, "7");
+      Array.prototype.forEach.call($("editor").querySelectorAll('font[size="7"]'), function (f) {
+        if (f.getAttribute("data-keep-size")) { f.removeAttribute("data-keep-size"); return; }
+        f.removeAttribute("size");
+        f.style.fontSize = value.slice(3) + "pt";
+      });
+    } else {
+      document.execCommand("fontSize", false, value);
+    }
+    $("sizeSel").value = value;
+    queueSave(); saveSelection();
+  }
+  $("sizeSel").addEventListener("change", function () { if (this.value) applyFontSize(this.value); });
+  $("fontSel").addEventListener("change", function () {
+    if (this.value) { restoreSelection(); exec("fontName", this.value); $("fontSel").value = this.value; }
+  });
+  $("lineSel").addEventListener("change", function () {
+    var value = this.value; if (!value) return;
+    restoreSelection(); $("editor").focus();
+    var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return;
+    var sel = window.getSelection(), blocks = [];
+    if (sel && sel.rangeCount) {
+      var range = sel.getRangeAt(0);
+      Array.prototype.forEach.call(
+        $("editor").querySelectorAll("p,h1,h2,h3,h4,h5,h6,blockquote,li"),
+        function (b) { if (range.intersectsNode(b)) blocks.push(b); });
+    }
+    if (!blocks.length && caretBlock()) blocks = [caretBlock()];
+    blocks.forEach(function (b) { b.style.lineHeight = value; });
+    $("lineSel").value = value;
+    queueSave(); saveSelection();
+  });
   function applyColor(cmd, inputId) {
     restoreSelection(); exec(cmd, $(inputId).value);
     toast(cmd === "foreColor" ? "Text colour applied." : "Highlight applied.");
   }
   $("foreColor").addEventListener("input", function () { applyColor("foreColor", "foreColor"); });
   $("hiliteColor").addEventListener("input", function () { applyColor("hiliteColor", "hiliteColor"); });
-  /* Explicit Apply buttons: confirming the picker with the SAME default
-     colour fires no input/change event, so Apply guarantees it applies. */
+  /* Confirming the picker fires change in some browsers even for the
+     unchanged default; the explicit Apply buttons guarantee it everywhere. */
+  $("foreColor").addEventListener("change", function () { applyColor("foreColor", "foreColor"); });
+  $("hiliteColor").addEventListener("change", function () { applyColor("hiliteColor", "hiliteColor"); });
+  ["applyFore", "applyHilite"].forEach(function (id) {
+    $(id).addEventListener("mousedown", function (e) { e.preventDefault(); });
+  });
   $("applyFore").addEventListener("click", function () { applyColor("foreColor", "foreColor"); });
   $("applyHilite").addEventListener("click", function () { applyColor("hiliteColor", "hiliteColor"); });
+
+  /* ---------- list nesting + heading Enter + Ctrl+A + plain paste ---------- */
+  function listItemAtCaret() {
+    var sel = window.getSelection();
+    if (!sel || !sel.anchorNode || !$("editor").contains(sel.anchorNode)) return null;
+    var node = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+    var li = node && node.closest ? node.closest("li") : null;
+    return li && $("editor").contains(li) ? li : null;
+  }
+  function listLevel(li) {
+    var level = 0;
+    for (var el = li; el && el !== $("editor"); el = el.parentElement)
+      if (el.tagName === "LI") level++;
+    return Math.max(1, level);
+  }
+  function indentList(outdent) {
+    var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return;
+    if (typeof suggestingMode !== "undefined" && suggestingMode)
+      return toast("Suggesting mode is on — propose the change instead of editing directly.", true);
+    restoreSelection(); $("editor").focus();
+    var li = listItemAtCaret();
+    if (li && !outdent && C.listTabAction(listLevel(li), false) === "max-level")
+      return toast("Lists nest up to 3 levels.", true);
+    document.execCommand(outdent ? "outdent" : "indent", false, null);
+    queueSave(); saveSelection(); syncToolbar();
+  }
+  $("indentBtn").addEventListener("mousedown", function (e) { e.preventDefault(); });
+  $("outdentBtn").addEventListener("mousedown", function (e) { e.preventDefault(); });
+  $("indentBtn").addEventListener("click", function () { indentList(false); });
+  $("outdentBtn").addEventListener("click", function () { indentList(true); });
+  $("editor").addEventListener("keydown", function (e) {
+    var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return;
+    if (typeof suggestingMode !== "undefined" && suggestingMode) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+      e.preventDefault();
+      var range = document.createRange();
+      range.selectNodeContents($("editor"));
+      var selA = window.getSelection(); selA.removeAllRanges(); selA.addRange(range);
+      saveSelection(); return;
+    }
+    var li = listItemAtCaret();
+    if (e.key === "Tab" && li) {
+      e.preventDefault();
+      indentList(e.shiftKey);
+      return;
+    }
+    if (e.key !== "Enter" || e.shiftKey) return;
+    if (li) {
+      var emptyLi = !li.textContent.trim() &&
+        !li.querySelector("ul,ol");
+      var act = C.listEnterAction(listLevel(li), emptyLi);
+      if (act === "outdent" || act === "exit-list") {
+        e.preventDefault();
+        document.execCommand("outdent", false, null);
+        queueSave(); saveSelection(); syncToolbar();
+      }
+      return;
+    }
+    var block = caretBlock();
+    if (!block) return;
+    /* A paragraph inside a quote still counts as Quote for Enter. */
+    if (block.tagName === "P" && block.parentElement &&
+        block.parentElement.tagName === "BLOCKQUOTE") block = block.parentElement;
+    var style = C.blockStyleOf(block.tagName, block.className);
+    if (!C.isHeadingLike(style)) return;
+    var sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return;
+    var r = sel.getRangeAt(0);
+    var before = r.cloneRange();
+    before.selectNodeContents(block);
+    before.setEnd(r.startContainer, r.startOffset);
+    var atStart = !before.toString().length && r.collapsed;
+    var isEmpty = !block.textContent.trim();
+    var action = C.enterAction(style, atStart, isEmpty);
+    e.preventDefault();
+    if (!r.collapsed) document.execCommand("delete", false, null);
+    if (action === "convert-to-paragraph") {
+      document.execCommand("formatBlock", false, "p");
+      var b1 = caretBlock();
+      if (b1) b1.classList.remove("doc-title", "doc-subtitle");
+    } else if (action === "paragraph-before") {
+      var p = document.createElement("p");
+      p.innerHTML = "<br>";
+      block.parentNode.insertBefore(p, block);
+      var r2 = document.createRange();
+      r2.setStart(p, 0); r2.collapse(true);
+      sel.removeAllRanges(); sel.addRange(r2);
+    } else {
+      /* Split (middle or end): browser splits the block, then the new
+         second block becomes a normal Paragraph — Google Docs behaviour. */
+      document.execCommand("insertParagraph", false, null);
+      document.execCommand("formatBlock", false, "p");
+      var b2 = caretBlock();
+      if (b2) {
+        b2.classList.remove("doc-title", "doc-subtitle");
+        if (b2.parentElement && b2.parentElement.tagName === "BLOCKQUOTE") {
+          var quote = b2.parentElement;
+          quote.parentNode.insertBefore(b2, quote.nextSibling);
+          var r3 = document.createRange();
+          r3.setStart(b2, 0); r3.collapse(true);
+          sel.removeAllRanges(); sel.addRange(r3);
+        }
+      }
+    }
+    queueSave(); saveSelection(); syncToolbar();
+  });
+  $("editor").addEventListener("paste", function (e) {
+    var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return;
+    var text = e.clipboardData && e.clipboardData.getData("text/plain");
+    if (!text) return; /* image-only paste keeps browser default */
+    e.preventDefault();
+    document.execCommand("insertText", false, text);
+    queueSave(); saveSelection();
+  });
 
   /* ---------- insert: table / link / image ---------- */
   function insertHtmlAtCaret(html) {

@@ -335,4 +335,102 @@ check("UI ships mobile drawers, sharing modes, sync and voice controls", () => {
     "templates gallery includes resume/invoice/Urdu templates");
 });
 
+
+check("formatting: block style reflects caret block, Paragraph converts back", () => {
+  assert.equal(C.blockStyleOf("H1", ""), "h1");
+  assert.equal(C.blockStyleOf("H4", ""), "h4");
+  assert.equal(C.blockStyleOf("H6", ""), "h6");
+  assert.equal(C.blockStyleOf("BLOCKQUOTE", ""), "blockquote");
+  assert.equal(C.blockStyleOf("P", ""), "p");
+  assert.equal(C.blockStyleOf("LI", ""), "p");
+  assert.equal(C.blockStyleOf("H1", "doc-title"), "title");
+  assert.equal(C.blockStyleOf("P", "doc-subtitle"), "subtitle");
+  assert.equal(C.formatBlockTag("p"), "p", "Paragraph option runs formatBlock p");
+  assert.equal(C.formatBlockTag("title"), "h1");
+  assert.equal(C.formatBlockTag("subtitle"), "p");
+  assert.equal(C.formatBlockTag("h5"), "h5");
+  for (const st of ["p","title","subtitle","h1","h2","h3","h4","h5","h6","blockquote"])
+    assert.ok(html.includes('value="' + st + '"'), "block option present: " + st);
+  assert.ok(html.includes("selectionchange") && html.includes("syncToolbar"),
+    "dropdown syncs on selectionchange");
+  assert.ok(html.includes('applyBlockStyle(this.value)'), "block change applies chosen style");
+});
+
+check("formatting: Enter in heading/quote starts a Paragraph", () => {
+  assert.equal(C.enterAction("h1", false, false), "split-to-paragraph", "end/middle of heading");
+  assert.equal(C.enterAction("h3", false, false), "split-to-paragraph");
+  assert.equal(C.enterAction("blockquote", false, false), "split-to-paragraph");
+  assert.equal(C.enterAction("title", false, false), "split-to-paragraph");
+  assert.equal(C.enterAction("h2", true, false), "paragraph-before", "start of heading");
+  assert.equal(C.enterAction("h1", false, true), "convert-to-paragraph", "empty heading");
+  assert.equal(C.enterAction("p", false, false), "default", "paragraph Enter unchanged");
+  assert.ok(html.includes("insertParagraph"), "split uses insertParagraph then formatBlock p");
+});
+
+check("formatting: list nesting Tab/Shift+Tab, 3 levels, empty-item exit", () => {
+  assert.equal(C.listTabAction(1, false), "indent");
+  assert.equal(C.listTabAction(2, false), "indent");
+  assert.equal(C.listTabAction(3, false), "max-level");
+  assert.equal(C.listTabAction(3, true), "outdent");
+  assert.equal(C.listTabAction(1, true), "outdent-exit");
+  assert.equal(C.listEnterAction(3, true), "outdent", "empty nested item outdents first");
+  assert.equal(C.listEnterAction(1, true), "exit-list", "empty top item exits");
+  assert.equal(C.listEnterAction(2, false), "default", "non-empty item splits normally");
+  for (const needle of ["indentBtn", "outdentBtn", "#editor ul ul", "#editor ul ul ul",
+    "#editor ol ol", "#editor ol ol ol", 'e.key === "Tab"'])
+    assert.ok(html.includes(needle), "list nesting piece: " + needle);
+  const md = C.htmlToMd("<ul><li>one<ul><li>two<ul><li>three</li></ul></li></ul></li></ul>");
+  assert.match(md, /- one/); assert.match(md, / {2}- two/); assert.match(md, / {4}- three/);
+  const mdOl = C.htmlToMd("<ol><li>a<ol><li>b<ol><li>c</li></ol></li></ol></li></ol>");
+  assert.match(mdOl, /1\. a/); assert.match(mdOl, / {2}1\. b/); assert.match(mdOl, / {4}1\. c/);
+});
+
+check("formatting: font size dropdown shows current size, point sizes added", () => {
+  assert.equal(C.sizeValueFor("14pt", ""), "pt:14");
+  assert.equal(C.sizeValueFor("48pt", "7"), "pt:48", "inline pt wins over legacy size");
+  assert.equal(C.sizeValueFor("", "2"), "2", "Small");
+  assert.equal(C.sizeValueFor("", "5"), "5", "Large");
+  assert.equal(C.sizeValueFor("", ""), "3", "defaults to Normal, never blank Size");
+  assert.equal(C.sizeValueFor("13pt", ""), "3", "non-listed pt falls back safely");
+  for (const pt of C.POINT_SIZES)
+    assert.ok(html.includes('value="pt:' + pt + '"'), "point size option: " + pt);
+  for (const named of ['value="2">Small', 'value="3" selected>Normal', 'value="5">Large', 'value="7">Huge'])
+    assert.ok(html.includes(named), "named size kept: " + named);
+  assert.ok(!html.includes('value="">Size'), "old resetting Size placeholder gone");
+});
+
+check("formatting: colour/highlight default applies, justify, spacing, fonts", () => {
+  for (const needle of ["applyFore", "applyHilite", 'addEventListener("change"',
+    "works even if unchanged", 'data-cmd="justifyFull"', "lineSel",
+    'value="1">1.0', 'value="1.15">1.15', 'value="1.5">1.5', 'value="2">2.0',
+    "Noto Nastaliq Urdu", "Noto Naskh Arabic"])
+    assert.ok(html.includes(needle), "formatting piece: " + needle);
+  assert.equal(C.lineSpacingValue("1.5"), "1.5");
+  assert.equal(C.lineSpacingValue("2"), "2");
+  assert.equal(C.lineSpacingValue("1.78"), "", "default spacing shows placeholder");
+  assert.equal(C.lineSpacingValue(""), "");
+  const fontOptions = (html.match(/<option value="[^"]*(?:serif|sans-serif|monospace)[^"]*">/g) || []).length;
+  assert.ok(fontOptions >= 6, "at least 6 font families, got " + fontOptions);
+});
+
+check("formatting: Title/Subtitle/H4-H6 styles + Markdown export", () => {
+  for (const needle of [".doc-title", ".doc-subtitle", "#editor h4", "#editor h5", "#editor h6"])
+    assert.ok(html.includes(needle), "style piece: " + needle);
+  const md = C.htmlToMd('<h1 class="doc-title">My Title</h1><p class="doc-subtitle">Sub line</p><h4>Deep</h4><p>Body</p>');
+  assert.match(md, /^# My Title/m);
+  assert.match(md, /\*Sub line\*/);
+  assert.match(md, /#### Deep/);
+});
+
+check("no-regression: shortcuts, Ctrl+A scope, plain paste, core commands", () => {
+  for (const needle of ['data-cmd="bold"', 'data-cmd="italic"', 'data-cmd="underline"',
+    'data-cmd="strikeThrough"', 'data-cmd="undo"', 'data-cmd="redo"',
+    'data-cmd="insertUnorderedList"', 'data-cmd="insertOrderedList"',
+    'data-cmd="justifyLeft"', 'data-cmd="justifyCenter"', 'data-cmd="justifyRight"',
+    'data-cmd="removeFormat"', "selectNodeContents", 'getData("text/plain")',
+    "insertText", 'e.key.toLowerCase() === "s"', 'e.key.toLowerCase() === "k"',
+    'e.shiftKey && e.key.toLowerCase() === "n"'])
+    assert.ok(html.includes(needle), "no-regression piece: " + needle);
+});
+
 console.log(`\nAll ${passed} tests passed.`);

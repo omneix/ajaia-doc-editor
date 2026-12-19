@@ -18,7 +18,7 @@ everything myself before calling it done.
   shipped core (extracted from `index.html`), covering the risky rules:
   who can view/edit/share, upload limits, XSS sanitisation, and
   restore-never-loses-work, share-link round-trip, and the on-device AI
-  assist, sharing modes, sync-bundle merge. 36 tests, all passing.
+  assist, sharing modes, sync-bundle merge. 43 tests, all passing.
 
 ## What I changed or rejected from AI output
 
@@ -41,7 +41,7 @@ everything myself before calling it done.
 
 ## How I verified correctness, UX and reliability
 
-- Ran the automated suite (`node test.mjs` — 36/36 pass) and syntax-checked
+- Ran the automated suite (`node test.mjs` — 43/43 pass) and syntax-checked
   both script blocks; confirmed no external scripts/styles/CDN in the file
   (WebRTC STUN peer discovery is user-initiated and disclosed).
 - Walked the product as each seeded user: Bilal (owner), Sara (editor),
