@@ -1,4 +1,4 @@
-# Omneix Docs — Collaborative Document Editor
+# AJAIA Docs — Collaborative Document Editor
 
 A lightweight collaborative document editor (inspired by Google Docs, intentionally
 not a clone) built for the Ajaia AI-Native Full Stack Developer assignment.
@@ -6,7 +6,7 @@ not a clone) built for the Ajaia AI-Native Full Stack Developer assignment.
 services, works offline. Open the file in any modern browser, or serve the folder
 with any static host.
 
-**Live URL:** _to be added at submission time (see SUBMISSION.md)_
+**Live URL:** https://omneix.github.io/ajaia-doc-editor/
 
 ## Run it
 
@@ -19,7 +19,7 @@ with any static host.
 node test.mjs
 ```
 
-14 automated tests cover the pure core logic (permissions, sharing rules,
+36 automated tests cover the pure core logic (permissions, sharing rules,
 import/export conversion, sanitisation, version restore, validation). The test
 extracts the core script from `index.html`, so it tests the exact code that ships.
 
@@ -30,36 +30,92 @@ person's point of view:
 
 | User | Role in the seeded data |
 |---|---|
-| Muhammad Ahmed Bilal | Owner of “Welcome to Omneix Docs” + private notes; editor on Sara's roadmap |
+| Muhammad Ahmed Bilal | Owner of “Welcome to AJAIA Docs” + private notes; editor on Sara's roadmap |
 | Sara Khan | Editor on the welcome doc; owner of “Product roadmap Q1” |
 | Ahmed Raza | Viewer on the welcome doc (read-only experience) |
 
 ## Features
 
 **Documents & editing**
-- Create (blank / meeting-notes / proposal templates), rename, edit, delete
-- Rich text: bold, italic, underline, strikethrough, headings, quote, font size,
-  text colour, highlight, bulleted/numbered lists, alignment, clear formatting
+- Create from a **16-template gallery** (blank, meeting, proposal, resume,
+  invoice, report, letter, lesson, blog, agreement, academic, Urdu letter,
+  Urdu meeting notes, project plan, checklist, story), rename, edit, duplicate,
+  star, organise into **folders + tags**, move to **trash** and restore
+- **Mobile-first layout:** at 390px the document list and Share/Comments/
+  History/AI/Suggest/Outline panels are reachable from the bottom navigation
+  as drawers, the toolbar scrolls by touch, and title/text wrap without clipping
+- **Dark/light theme, focus mode, reading mode, page colours**, and an
+  **English/Urdu (RTL) interface toggle** for the main labels
+- **Voice typing** via the browser Web Speech API (English / اردو choice;
+  support and microphone permission vary by browser — the UI says so)
+- Rich text: bold, italic, underline, strikethrough, headings, quote, font
+  family + size, text colour + highlight (with explicit Apply buttons, so
+  confirming the picker with the unchanged default colour still applies),
+  bulleted/numbered lists, left/centre/right/**justify** alignment, clear
+  formatting; toolbar dropdowns always show the current block/font/size
+- Insert **tables**, **links** (insert + edit), and **images** (upload ≤ 2 MB
+  embedded as data URI, or by URL); long URLs wrap inside the page
+- **Find & replace** (Ctrl+F / Ctrl+H) with match-case and live match count;
+  replacement touches text nodes only, never markup
+- **On-device AI writing assist** panel: summarize, improve clarity, continue
+  writing, formal/friendly tone, and an Urdu/English note. It runs locally
+  (extractive summary + rule-based rewriting) — no external AI API, no key,
+  nothing leaves the browser, and it is labelled honestly as such
 - Undo/redo, keyboard shortcuts (Ctrl+S snapshot, Ctrl+K search,
   Ctrl+Shift+N new document, Ctrl+B/I/U)
-- Autosave with visible save state; word count + reading time
+- Autosave with visible save state; word count (formatting-proof) + reading time
 
 **File handling**
 - Import `.txt`, `.md`, `.html` (max **1 MB** — limit stated in the UI and
   enforced with a clear error) into a new editable document
-- Export any document as Markdown; Print / Save as PDF via the print stylesheet
+- Export as **Markdown** (numbered lists stay numbered, bullets can never
+  become headings, full URLs preserved, tables become Markdown tables, and
+  colour/highlight/alignment/font are preserved as inline HTML spans),
+  **Word-compatible .doc**, or **PDF** via the print stylesheet
 
 **Sharing & collaboration**
-- Owner / editor / viewer roles; only the owner can share, change roles, or revoke
+- Owner / editor / **commenter** / viewer roles; only the owner can share,
+  change roles, revoke, or transfer ownership. Viewers cannot edit, comment,
+  resolve comments, or suggest; commenters can comment/suggest but not edit
+- **Three clear access modes** (Google-Docs-style): **Private** (owner only,
+  link off, existing access cleared), **Only selected people** (name/email
+  list, each Owner/Editor/Commenter/Viewer, revoke per person), and
+  **Anyone with the link** (view/comment/edit role for link holders)
 - “My documents” vs “Shared with me” separation; viewers get a true read-only UI
-- Presence avatars for everyone with access + simulated collaborator activity
-- Comments with resolve/reopen/delete; per-document activity log
+- **Share links:** the document, role, access mode, allowed-people list,
+  comments and suggestions travel encoded in the URL hash; opening the link
+  on another device imports it under “Shared with me” with the encoded role.
+  Selected-people links ask the opener to claim their listed email.
+  **Honest note:** without a server this is link-based access, not account
+  verification — anyone holding an old link keeps that copy, so treat links
+  like keys (stated in the UI too)
+- Presence avatars for everyone with access; activity lines are clearly
+  labelled **“Demo presence (simulated)”** — not real-time co-editing
+- Comments anchored to the selected quote, with resolve/reopen/delete and a
+  visible **2000-character counter/limit** (no silent truncation)
+- **Suggesting mode:** propose a replacement for selected text; owner/editor
+  accepts (applied to the document) or rejects
+- Per-document **activity log** recording edits, comments, shares, restores,
+  suggestions and exports
+- **Sync without cloud:** same-browser tabs sync live via BroadcastChannel +
+  the storage event with a real open-tab count; a **sync file**
+  export/import carries documents to another device (newer copy wins);
+  and a **manual WebRTC peer code** flow connects two devices directly
+  (offer/answer codes copied by hand; a public STUN server only helps the
+  devices find each other, documents travel device-to-device; strict
+  networks may still block it — the sync file is the fallback)
 
 **Persistence & history**
 - Everything (documents, formatting, shares, comments, versions) persists in
   `localStorage` and survives refresh
-- Version snapshots (Ctrl+S) with restore that first snapshots current state,
-  so restoring never loses work; history capped at 30 versions
+- **Automatic version snapshots** while writing (every ~25 edits or 2 minutes
+  of changes) plus manual and **named** snapshots with author + timestamp;
+  a simple **added/removed-line diff** between any two versions; restore first
+  snapshots current state, so restoring never loses work; capped at 30
+- **Outline tab:** table of contents auto-built from headings, readability
+  score (Flesch estimate), reading + speaking time
+- Honest **local-storage usage meter** (this browser only, ~5 MB typical quota)
+- Print/PDF output with header, footer and page numbers
 
 **Quality**
 - Search across titles and body text, most-recent-first ordering
@@ -72,8 +128,46 @@ person's point of view:
 ## Known limits (deliberate, see ARCHITECTURE.md)
 
 - Auth is seeded/mocked (user switcher), as the brief allows.
-- Persistence is per-browser `localStorage`, not a shared server database — so
-  “collaboration” is demonstrated through roles/presence/comments in one browser,
-  not real-time multi-device sync.
+- This is a **local-first phase**: persistence is per-browser `localStorage`,
+  not a shared server database. Real accounts, cloud sync and CRDT real-time
+  co-editing need a backend and are the roadmap, not a claim. What works
+  today without a server: live same-browser tab sync, hash-encoded share
+  links, sync-file export/import, and manual-code WebRTC device-to-device
+  sync. Very large documents make very long links, and clearing browser
+  data deletes local documents — export a sync file to keep them.
+- Link-based access is **not account verification** (see Sharing above);
+  an “owner” entry on the selected-people list is capped at editor when
+  claimed through a link, because identity cannot be proven without accounts.
+- The AI assist is a small **on-device** helper, not a cloud LLM; the Urdu
+  mode is a guidance note + English summary, not a full translation.
 - `.docx` import is not supported; `.txt/.md/.html` cover the same user need
   without a heavy parser dependency.
+
+## Design system — “CV Gold”
+
+The editor deliberately matches the candidate's own CV branding, so the
+product, the resume and the portfolio read as one identity. Implemented
+entirely in the single file (embedded company logo, system font stacks, CSS custom
+properties — still zero external requests):
+
+- **Brand identity:** the official AJAIA company logo (white wordmark on a
+  dark-ink plate with a gold border) beside the AJAIA Docs serif wordmark
+  with a gold-gradient “Docs”, and the tagline
+  *“Write together · Ship beautifully.”*
+- **Logo source:** the AJAIA logo is the company's own header logo from
+  [ajaia.ai](https://ajaia.ai), used for this assessment submission because
+  Ajaia set the assignment task; it is embedded inline as a base64 data URI
+  so the app still works offline with zero external requests. All rights in
+  the logo remain Ajaia's.
+- **Colour scheme (exact CV tokens):** dark ink surfaces (`#100e0c`,
+  `#131110`), cream paper (`#f5efe0` text on ink, `#faf8f3` document canvas),
+  and the CV gold gradient (`#d4a017` → `#f0c94a`, deep gold `#a87b0f`) for
+  primary actions, brand moments and focus rings. No violet/blue theme remains.
+- **Typography (CV stacks):** `'Fraunces', Georgia, serif` for the wordmark,
+  document title and H1–H3 headings; `'Inter', 'Segoe UI', system-ui, sans-serif`
+  for UI text; serif document body on the cream canvas for an editorial,
+  printed-paper feel.
+- **Layout & accessibility:** glass panels on ink, layered shadows, grouped
+  toolbar clusters, presence avatars, comments/history cards and a status bar;
+  micro-interactions with `prefers-reduced-motion` support; visible gold focus
+  rings and ARIA labelling.

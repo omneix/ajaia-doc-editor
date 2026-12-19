@@ -1,4 +1,4 @@
-# AI-native workflow note
+# AI-native workflow note — AJAIA Docs
 
 I built this with an AI coding assistant used intentionally and extensively, as
 the brief encourages — but I directed the product decisions, and I verified
@@ -17,7 +17,8 @@ everything myself before calling it done.
 - **Tests as the contract.** I asked for automated tests against the exact
   shipped core (extracted from `index.html`), covering the risky rules:
   who can view/edit/share, upload limits, XSS sanitisation, and
-  restore-never-loses-work. 14 tests, all passing.
+  restore-never-loses-work, share-link round-trip, and the on-device AI
+  assist, sharing modes, sync-bundle merge. 36 tests, all passing.
 
 ## What I changed or rejected from AI output
 
@@ -25,8 +26,14 @@ everything myself before calling it done.
   bundled editor library; I rejected it — bundle weight and build steps add
   reviewer friction and failure modes without visible benefit in this timebox.
 - **Rejected fake real-time collaboration.** Simulated cursors would look
-  impressive but misrepresent the product. Presence is labelled honestly
-  (“with access”), and the effort went into correct role semantics instead.
+  impressive but misrepresent the product. Demo presence activity is labelled
+  “Demo presence (simulated)”; the real sync that does exist — same-browser
+  tab sync with a real tab count, share links, sync files, manual WebRTC
+  peer codes — is described exactly, including that link access without a
+  server is not account verification.
+- **Rejected a fake cloud-AI claim.** The in-product AI assist is a small
+  on-device helper (no API key, no network); the UI says exactly that instead
+  of implying a hosted LLM.
 - **Rejected .docx import.** It needs a heavy parser; .txt/.md/.html cover the
   same user need. The limit is stated in the UI rather than hidden.
 - **Kept the honest limits in the README** instead of letting marketing copy
@@ -34,8 +41,9 @@ everything myself before calling it done.
 
 ## How I verified correctness, UX and reliability
 
-- Ran the automated suite (`node test.mjs` — 14/14 pass) and syntax-checked
-  both script blocks; confirmed zero external URLs/dependencies in the file.
+- Ran the automated suite (`node test.mjs` — 36/36 pass) and syntax-checked
+  both script blocks; confirmed no external scripts/styles/CDN in the file
+  (WebRTC STUN peer discovery is user-initiated and disclosed).
 - Walked the product as each seeded user: Bilal (owner), Sara (editor),
   Ahmed (viewer — confirmed the editor, toolbar and title are truly read-only).
 - Checked the destructive paths: revoke access, delete document (owner-only,

@@ -1,4 +1,4 @@
-# Architecture note — Omneix Docs
+# Architecture note — AJAIA Docs
 
 ## The bet
 
@@ -15,9 +15,16 @@ break because a free-tier backend went to sleep.
 1. **Pure core** (`<script id="core">`) — DOM-independent functions:
    permissions (`roleOf/canView/canEdit/canShare`), sharing rules
    (`shareDoc/revokeShare`), search/filter/sort, title & upload validation,
-   Markdown ⇄ HTML conversion, HTML sanitisation, word count, version
-   snapshot/restore. Because it is pure, `test.mjs` extracts and unit-tests the
-   exact shipped code with Node's built-in assert — 14 tests, no framework.
+   Markdown ⇄ HTML conversion (a small DOM-independent HTML parser renders
+   numbered/nested lists, tables, links with full URLs, and colour/alignment
+   as inline HTML), HTML sanitisation, formatting-proof word count,
+   find & replace over text nodes, hash share-link encode/decode, on-device
+   AI assist, .doc export, auto-snapshot policy, version snapshot/restore,
+   commenter permissions, access modes/people list, organisation filters,
+   readability/TOC/diff, suggestions, storage estimate, and sync-bundle
+   build/parse/merge (newer copy wins).
+   Because it is pure, `test.mjs` extracts and unit-tests the exact shipped
+   code with Node's built-in assert — 36 tests, no framework.
 2. **App layer** — state, rendering, and event wiring. One `state` object
    (`users`, `currentUserId`, `selectedId`, `docs[]`) is the single source of
    truth; every mutation ends in `persist()` + a targeted re-render.
@@ -29,19 +36,39 @@ break because a free-tier backend went to sleep.
 ## Data model
 
 ```js
-doc = { id, title, html, ownerId, shares: { userId: "viewer"|"editor" },
-        created, updated, versions: [{ts,title,html}],
-        comments: [{id,authorId,text,ts,resolved}],
-        activity: [{ts,text}] }
+doc = { id, title, html, ownerId,
+        shares: { userId: "viewer"|"commenter"|"editor" },
+        accessMode: "private"|"people"|"link", linkRole,
+        allowedPeople: [{name,email,role}], folder, tags, starredBy, trashed,
+        created, updated, versions: [{ts,title,html,label,authorId}],
+        comments: [{id,authorId,text,quote,ts,resolved}],
+        suggestions: [{id,authorId,original,proposed,status}],
+        activity: [{ts,text,type}] }
 ```
 
 Persisted as one JSON value in `localStorage`. Formatting survives refresh
 because the stored value is the sanitised HTML itself. Autosave is debounced
-(500 ms) with a visible Saving/Saved indicator.
+(500 ms) with a visible Saving/Saved indicator. Automatic snapshots are taken
+every ~25 edits or 2 minutes of changes (policy in the pure core, unit-tested).
+Share links encode the sanitised document (base64url JSON) in the URL hash
+with access mode, link role, the selected-people list, comments and
+suggestions; opening one imports it as a shared document with the encoded
+role (selected-people links first ask the opener to claim their listed
+email). This is link-based access, not account verification — the UI and
+README say so plainly. Cloud-free sync has three real paths: same-browser
+tabs via BroadcastChannel + storage event (merge by `updated`, tombstones
+for permanent deletes, real open-tab presence count), a sync-file
+export/import bundle for carrying documents between devices, and manual
+WebRTC offer/answer codes for direct device-to-device sync (public STUN
+only for peer discovery; no document server; strict NATs may block it).
+Real accounts/cloud/CRDT remain the backend roadmap. The AI assist panel is deliberately on-device
+(extractive summary + rule-based rewriting, no API key, no network) and is
+labelled as such in the UI; presence activity is labelled “Demo presence
+(simulated)” rather than presented as real-time collaboration.
 
 ## Prioritisation decisions (and what was rejected)
 
-- **Roles before real-time.** Correct owner/editor/viewer semantics — including
+- **Roles before real-time.** Correct owner/editor/commenter/viewer semantics — including
   a genuinely read-only viewer UI and owner-only share/revoke — demonstrate more
   product judgement than fake live cursors. Presence is shown honestly as
   “with access” avatars plus simulated activity, not pretend sync.
@@ -60,9 +87,13 @@ because the stored value is the sanitised HTML itself. Autosave is debounced
 
 ## Verification
 
-- `node test.mjs` — 14/14 pass (permissions, sharing, conversion, sanitisation,
-  validation, versioning, no-external-dependency assertions).
-- Both script blocks syntax-checked; zero external URLs in the file.
+- `node test.mjs` — 36/36 pass (permissions incl. commenter/viewer comment
+  rules, sharing modes + people list + share links, sync-bundle merge, conversion
+  incl. numbered lists/tables/URLs, sanitisation, find & replace, AI assist,
+  .doc export, auto-snapshot policy, no-external-dependency assertions).
+- Both script blocks syntax-checked; no external scripts/styles/CDN. The
+  only network touchpoints are user-initiated: WebRTC STUN peer discovery
+  and any image URL the user inserts.
 - Manual flow check: switch users → owned/shared lists, viewer read-only,
   share/revoke, import, snapshot/restore, comment/resolve, export, refresh
   persistence.
