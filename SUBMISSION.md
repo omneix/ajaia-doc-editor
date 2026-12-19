@@ -10,7 +10,7 @@
 Open the live URL (or `index.html`). No sign-up, no install. Use the
 **“Acting as”** switcher (top right) to switch between the seeded users:
 **Bilal** (owner), **Sara** (editor), **Ahmed** (viewer, read-only).
-Run `node test.mjs` for the automated tests (76/76 pass). See `VERIFICATION.md`
+Run `node test.mjs` for the automated tests (77/77 pass). See `VERIFICATION.md`
 for the 30-problem fix/verification table.
 
 ## What works end to end

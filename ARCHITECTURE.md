@@ -27,7 +27,7 @@ break because a free-tier backend went to sleep.
    sizeValueFor/lineSpacingValue` — which block style the dropdown shows,
    what Enter does in a heading, list-nesting limits, current size/spacing).
    Because it is pure, `test.mjs` extracts and unit-tests the exact shipped
-   code with Node's built-in assert — 76 tests, no framework.
+   code with Node's built-in assert — 77 tests, no framework.
 2. **App layer** — state, rendering, and event wiring. One `state` object
    (`users`, `currentUserId`, `selectedId`, `docs[]`) is the single source of
    truth; every mutation ends in `persist()` + a targeted re-render.
@@ -95,7 +95,7 @@ avatars mean access and the open-tab count is the only live presence.
 
 ## Verification
 
-- `node test.mjs` — 76/76 pass (permissions incl. commenter/viewer comment
+- `node test.mjs` — 77/77 pass (permissions incl. commenter/viewer comment
   rules, sharing modes + people list + share links, sync-bundle merge, conversion
   incl. numbered lists/tables/URLs, sanitisation, find & replace, AI assist,
   .doc export, auto-snapshot policy, no-external-dependency assertions).
@@ -122,4 +122,4 @@ avatars mean access and the open-tab count is the only live presence.
 - **Honesty:** simulated presence removed; avatars mean access, tab count is
   the only live presence; AI assist is labelled on-device; PWA manifest is
   inline but no service-worker/offline claim is made from a single file.
-  See `VERIFICATION.md` (76/76 tests).
+  See `VERIFICATION.md` (76/77 tests).

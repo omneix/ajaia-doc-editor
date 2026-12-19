@@ -406,6 +406,103 @@ body.light .danger{color:#a11d0d}
   #editor img{max-width:100%!important;height:auto;break-inside:avoid}
   #editor a{color:#000!important;text-decoration:underline}
 }
+
+/* ===== responsive final: 390 / 768 / 1280 flawless, no overlap or clip ===== */
+html,body{max-width:100%;overflow-x:clip}
+.app{grid-template-rows:auto minmax(0,1fr) auto;min-width:0}
+.topbar{flex-wrap:wrap;row-gap:8px;padding-top:10px;padding-bottom:10px;min-height:72px;min-width:0}
+.logo{flex:1 1 auto;min-width:0}
+.logo .company-logo{flex:0 0 auto}
+.logo>span:last-child{min-width:0;overflow:hidden}
+.logo .wordmark{overflow:hidden;text-overflow:ellipsis}
+.logo small{overflow:hidden;text-overflow:ellipsis}
+.topbar .spacer{flex:1 1 8px;min-width:0}
+.presence{flex:0 0 auto;min-width:0}
+.presence .avatar{flex:0 0 34px}
+.view-controls{flex:0 1 auto;min-width:0;flex-wrap:nowrap}
+.view-controls .btn,.view-controls select{flex:0 0 auto;white-space:nowrap}
+#themeBtn{min-width:44px;width:44px;padding-inline:0;text-align:center}
+#langBtn{white-space:nowrap;line-height:1.2}
+#userSwitch{flex:0 1 190px;min-width:132px;max-width:190px;text-overflow:ellipsis}
+.topbar label.small{flex:0 0 auto;white-space:nowrap}
+.sidebar,.main,.panel{min-width:0;overflow-x:clip}
+.newrow{grid-template-columns:minmax(0,1fr) auto}
+.newrow select{min-width:0;width:100%}
+#newDocBtn{white-space:nowrap;min-width:88px}
+input[type=email]{color:var(--text);border-radius:11px;padding:10px 13px;width:100%;min-width:0;
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02)),var(--ink-800);
+  border:1px solid var(--line)}
+body.light input[type=email]{background:#fffdf7}
+select,input,textarea{max-width:100%}
+.dochead{min-width:0}
+#docTitle{flex:1 1 100%;min-width:0;width:100%;font-size:clamp(21px,3vw,29px);text-overflow:ellipsis}
+.dochead .btn{flex:1 1 auto;white-space:nowrap;padding:9px 11px}
+.meta{min-width:0}.meta span{min-width:0;overflow-wrap:anywhere}
+.toolbar{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-width:100%;
+  scrollbar-width:thin;scrollbar-color:rgba(212,160,23,.55) transparent;
+  -webkit-overflow-scrolling:touch;scroll-padding-inline:10px;padding-bottom:11px}
+.toolbar::-webkit-scrollbar{height:6px;display:block}
+.toolbar::-webkit-scrollbar-thumb{background:rgba(212,160,23,.55)}
+.tgroup{flex:0 0 auto}.sep{flex:0 0 1px}
+.toolbar select{flex:0 0 auto;max-width:168px}
+.toolbar label.small{flex:0 0 auto;white-space:nowrap}
+.tbtn{flex:0 0 auto;white-space:nowrap}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+.tab{min-width:0;padding:9px 4px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sharegrid{grid-template-columns:minmax(0,1fr) minmax(0,auto)}
+.sharegrid>*{min-width:0;width:100%}
+.sharegrid .btn{white-space:nowrap;width:auto}
+#personName,#personEmail{width:100%;min-width:0}
+.card{min-width:0}.card .row{flex-wrap:wrap;min-width:0}
+.statusbar{flex-wrap:wrap;white-space:normal;row-gap:3px;padding-top:7px;padding-bottom:7px;min-height:36px}
+.statusbar span{min-width:0;overflow-wrap:anywhere}
+.mobile-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mobile-nav button{min-width:0;padding:8px 4px;font-size:12.5px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.org-grid>*{min-width:0;width:100%}
+.findbar{min-width:0}.findbar input{min-width:0}
+@media(max-width:1400px){.statusbar .hidem{display:none}.statusbar .dotsep.hidem{display:none}}
+@media(max-width:1180px){
+  .app{grid-template-columns:262px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+  .logo small{display:none}
+  .presence .plabel{display:none}
+  .topbar{gap:10px;padding-inline:14px}
+  #pageColorSel{display:none}
+  .main{padding:18px 16px 44px}
+  .newrow{grid-template-columns:minmax(0,1fr)}
+  #newDocBtn{width:100%}
+  .sharegrid{grid-template-columns:minmax(0,1fr)}
+  .sharegrid .btn{width:100%}
+  .org-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:900px){
+  .presence{display:none}
+  .topbar label.small{display:none}
+  #readingBtn{display:none}
+  .logo .wordmark{font-size:19px}
+}
+@media(max-width:720px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;height:100dvh}
+  .topbar{gap:7px;padding:9px 10px;min-height:0}
+  .logo{flex:1 1 100%}
+  .logo .company-logo{height:38px;padding:5px 9px}
+  .logo .company-logo img{height:22px;max-width:112px;object-fit:contain}
+  .logo .wordmark{font-size:17px}
+  .topbar .spacer{display:none}
+  .view-controls{display:flex;flex:0 0 auto;gap:6px}
+  .view-controls #themeBtn,.view-controls #readingBtn,.view-controls #pageColorSel{display:none}
+  .view-controls .btn{min-height:42px;padding:8px 12px}
+  #userSwitch{flex:1 1 auto;min-width:0;max-width:none;min-height:42px}
+  .dochead .btn{flex:1 1 42%;font-size:13px}
+  .paper{padding:32px 16px 42px}
+  .tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tab{font-size:12px}
+}
+@media(max-width:420px){
+  .logo .company-logo img{max-width:96px}
+  .mobile-nav{gap:5px;padding-inline:7px}
+  .mobile-nav button{font-size:11.5px}
+  .dochead .btn{flex-basis:100%}
+}
 </style>
 </head>
 <body>

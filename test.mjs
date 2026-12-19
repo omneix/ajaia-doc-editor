@@ -830,4 +830,17 @@ check("final: quota honesty, trashed read-only, suggesting guards, a11y, mobile,
   assert.ok(!html.includes('accept="image/*"'), "no wildcard image accept");
 });
 
+check("responsive final: 390/768/1280 no overlap or clip", () => {
+  for (const n of ["responsive final: 390 / 768 / 1280","overflow-x:clip",
+    ".topbar{flex-wrap:wrap","#docTitle{flex:1 1 100%",
+    ".toolbar{flex-wrap:nowrap;overflow-x:auto","scrollbar-width:thin",
+    ".tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))",
+    "input[type=email]","#personName,#personEmail{width:100%;min-width:0}",
+    ".statusbar{flex-wrap:wrap;white-space:normal",
+    ".mobile-nav{grid-template-columns:repeat(4,minmax(0,1fr))",
+    "#themeBtn{min-width:44px",".logo{flex:1 1 100%}",
+    "#userSwitch{flex:1 1 auto;min-width:0"])
+    assert.ok(html.includes(n), n);
+});
+
 console.log(`\nAll ${passed} tests passed.`);

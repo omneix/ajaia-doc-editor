@@ -199,4 +199,4 @@ properties — no external scripts/styles; only user-initiated WebRTC STUN disco
   micro-interactions with `prefers-reduced-motion` support; visible gold focus
   rings and ARIA labelling.
 
-See `VERIFICATION.md` for the 30-problem fix/verification table (76/76 tests).
+See `VERIFICATION.md` for the 30-problem fix/verification table (76/77 tests).

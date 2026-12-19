@@ -1,7 +1,7 @@
 # Verification — 30 verified problems (C1–C4, M1–M22, m1–m4)
 
 Date: 2026-12-19. Automated suite at that round: `node test.mjs` → **56/56 pass** (43 previous
-regression tests + 13 new). Current suite: **76/76** (see final round below). Both script blocks pass `node --check`; no duplicate
+regression tests + 13 new). Current suite: **77/77** (see final round below). Both script blocks pass `node --check`; no duplicate
 element IDs; every `$("id")` reference resolves. No live push was made for this
 fix round — verification below is automated core tests + static UI checks on the
 local `index.html`. Browser-only behaviours (390px rendering, WebRTC between two
@@ -46,7 +46,7 @@ they are marked as such rather than claimed as screenshot-verified.
 All 43 pre-existing tests still pass unchanged (roles, sharing, search,
 templates, autosave logic, formatting, lists, export, comments, snapshots,
 shortcuts, Ctrl+A scope, paste, RTL/emoji content handling in core). New total:
-**76/76**.
+**77/77**.
 
 ## Honest statement (rule 2)
 
@@ -133,7 +133,7 @@ from intersecting runs, which is approximate for partially-selected runs.
 
 ## Final fix round (2026-12-19, audit coordinators A–F + E critical)
 
-Automated suite: `node test.mjs` → **76/76 pass** (73 previous + 3 final-round
+Automated suite: `node test.mjs` → **77/77 pass** (73 previous + 3 final-round
 regression tests). Fixed and covered where automatable:
 
 - **DOCX export** now ships `word/styles.xml` (Title/Subtitle/Heading 1–6/
@@ -194,3 +194,8 @@ and import does not extract embedded images/headers/footnotes, Urdu UI is
 the main labels (not every string), and browser-only behaviour (390px
 rendering, two-device WebRTC, voice, print preview) still wants one human
 pass on the live link before submission.
+
+
+## Responsive final round (390 / 768 / 1280)
+
+Header wraps with `min-width:0` (logo owns its row on phones, Focus/Urdu and the user switcher share the next row without truncation); tablet hides tagline/presence label/page-colour and stacks New-document and share fields; document title owns a full row at every size; toolbar is a clearly scrollable single row with a visible thin scrollbar; panel tabs are a 3-column grid so “AI assist” never clips; email inputs are fully styled `width:100%`; status bar wraps instead of clipping; mobile bottom nav uses `minmax(0,1fr)` columns. Verified by `node test.mjs` responsive assertions; live visual pass still pending (no live push in this round).

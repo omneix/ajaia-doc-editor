@@ -18,7 +18,7 @@ everything myself before calling it done.
   shipped core (extracted from `index.html`), covering the risky rules:
   who can view/edit/share, upload limits, XSS sanitisation, and
   restore-never-loses-work, share-link round-trip, and the on-device AI
-  assist, sharing modes, sync-bundle merge. 76 tests, all passing.
+  assist, sharing modes, sync-bundle merge. 77 tests, all passing.
 
 ## What I changed or rejected from AI output
 
@@ -41,7 +41,7 @@ everything myself before calling it done.
 
 ## How I verified correctness, UX and reliability
 
-- Ran the automated suite (`node test.mjs` — 76/76 pass) and syntax-checked
+- Ran the automated suite (`node test.mjs` — 77/77 pass) and syntax-checked
   both script blocks; confirmed no external scripts/styles/CDN in the file
   (WebRTC STUN peer discovery is user-initiated and disclosed).
 - Walked the product as each seeded user: Bilal (owner), Sara (editor),
@@ -64,5 +64,5 @@ executed them fast.
   C/M/m item mapped in `VERIFICATION.md`, root-cause fixes (allowlist
   sanitizer, conflict fingerprints, backup/restore, DOCX zip/XML in core),
   simulated presence deleted rather than relabelled, and 13 new automated
-  tests added (76/76 pass). Browser-only checks are marked pending human
+  tests added (77/77 pass). Browser-only checks are marked pending human
   verification instead of claimed.
