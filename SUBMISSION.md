@@ -10,7 +10,7 @@
 Open the live URL (or `index.html`). No sign-up, no install. Use the
 **“Acting as”** switcher (top right) to switch between the seeded users:
 **Bilal** (owner), **Sara** (editor), **Ahmed** (viewer, read-only).
-Run `node test.mjs` for the automated tests (56/56 pass). See `VERIFICATION.md`
+Run `node test.mjs` for the automated tests (76/76 pass). See `VERIFICATION.md`
 for the 30-problem fix/verification table.
 
 ## What works end to end
@@ -23,7 +23,7 @@ for the 30-problem fix/verification table.
 - **Dark/light theme, focus mode, reading mode, page colours, English/Urdu
   RTL interface toggle, voice typing** (Web Speech API, English/اردو)
 - **Rich text:** bold, italic, underline, strikethrough, Title, Subtitle,
-  H1–H6, quote, 8 font families (incl. Urdu Nastaliq/Naskh), named + point
+  H1–H6, quote, 9 font families (incl. Urdu Nastaliq/Naskh), named + point
   sizes (8–48 pt), line spacing 1.0/1.15/1.5/2.0, text colour/highlight
   (explicit Apply buttons — default colour applies unchanged), lists with
   Tab/Shift+Tab nesting to 3 levels, justify alignment, undo/redo, clear
@@ -40,7 +40,7 @@ for the 30-problem fix/verification table.
 - **File upload:** import `.txt` / `.md` / `.html` (≤ 1 MB) and **`.docx`**
   (≤ 5 MB, parsed in-file) into an editable document; export Markdown,
   **real .docx**, Word-compatible .doc, .txt, standalone .html, or PDF
-  (print, document only). **Full backup/restore** of everything in one file
+  (print, document only). **Backup/restore** of the acting user's owned documents in one file
 - **Sharing:** owner/editor/commenter/viewer roles, grant + change role +
   revoke + ownership transfer (owner-only); viewers cannot comment/resolve,
   commenters cannot edit; “My documents” vs “Shared with me”
@@ -84,7 +84,7 @@ for the 30-problem fix/verification table.
    storage-agnostic) so sharing works across real devices, with the same
    role rules enforced server-side.
 2. @mentions with notifications (comment threads/replies already ship).
-3. Version diff view and one-click duplicate document.
+3. Richer version diff (word-level) — line diff and duplicate already ship.
 4. `.docx` embedded-image import and a generated-PDF path.
 
 ## Deliverables in this folder
@@ -106,8 +106,8 @@ primary actions and brand moments; the AJAIA company logo (from ajaia.ai, used b
 rights remain Ajaia's) on a dark-ink plate with a gold border, beside a
 serif wordmark; `'Fraunces', Georgia, serif` headings and document text with
 `'Inter', system-ui, sans-serif` UI text; glass panels, grouped toolbar
-clusters, presence avatars, comments/history cards and a status bar;
+clusters, access avatars, comments/history cards and a status bar;
 micro-interactions with `prefers-reduced-motion` support; visible gold focus
 rings and ARIA labelling for accessibility. Trust copy states only verifiable
 facts: local-first browser storage, sanitised imports, role-based access, and
-zero external requests. Full tokens and rationale are in README.md.
+no external scripts/styles (user-initiated WebRTC STUN discovery, browser voice recognition (some browsers send audio to their own speech service), and inserted/shared https image URLs excepted). Full tokens and rationale are in README.md.

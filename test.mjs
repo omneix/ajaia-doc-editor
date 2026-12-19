@@ -283,7 +283,7 @@ check("readability, speaking time, TOC, diff", () => {
   const html = "<h1>Title</h1><h2>Section</h2><p>The cat sat. The dog ran fast.</p>";
   const r = C.readability(html);
   assert.ok(r.words >= 8); assert.ok(r.score !== null); assert.ok(r.speakingMin >= 1);
-  assert.deepEqual(C.extractToc(html), [{ level: 1, text: "Title" }, { level: 2, text: "Section" }]);
+  assert.deepEqual(C.extractToc(html), [{ level: 1, text: "Title", index: 0 }, { level: 2, text: "Section", index: 1 }]);
   const diff = C.diffTexts("<p>one</p><p>two</p>", "<p>one</p><p>three</p>");
   assert.deepEqual(diff.added, ["three"]); assert.deepEqual(diff.removed, ["two"]);
 });
@@ -391,7 +391,8 @@ check("formatting: font size dropdown shows current size, point sizes added", ()
   assert.equal(C.sizeValueFor("", "2"), "2", "Small");
   assert.equal(C.sizeValueFor("", "5"), "5", "Large");
   assert.equal(C.sizeValueFor("", ""), "3", "defaults to Normal, never blank Size");
-  assert.equal(C.sizeValueFor("13pt", ""), "3", "non-listed pt falls back safely");
+  assert.equal(C.sizeValueFor("13pt", ""), "pt:12", "non-listed pt converts to nearest point size");
+  assert.equal(C.sizeValueFor("18.67px", ""), "pt:14", "px converts to pt");
   for (const pt of C.POINT_SIZES)
     assert.ok(html.includes('value="pt:' + pt + '"'), "point size option: " + pt);
   for (const named of ['value="2">Small', 'value="3" selected>Normal', 'value="5">Large', 'value="7">Huge'])
@@ -429,7 +430,7 @@ check("no-regression: shortcuts, Ctrl+A scope, plain paste, core commands", () =
     'data-cmd="justifyLeft"', 'data-cmd="justifyCenter"', 'data-cmd="justifyRight"',
     'data-cmd="removeFormat"', "selectNodeContents", 'getData("text/plain")',
     "insertText", 'e.key.toLowerCase() === "s"', 'e.key.toLowerCase() === "k"',
-    'e.shiftKey && e.key.toLowerCase() === "n"'])
+    'e.altKey && !mod && e.key.toLowerCase() === "n"'])
     assert.ok(html.includes(needle), "no-regression piece: " + needle);
 });
 
@@ -521,7 +522,8 @@ check("M15 restore labelled Before restore; M19 character count; M20 print docum
   assert.deepEqual(C.countCharacters("<p>hi there</p>"),{withSpaces:8,withoutSpaces:7});
   assert.ok(html.includes("charCount"));
   assert.ok(!html.includes('id="printHeader"')); assert.ok(!html.includes('id="printFooterText"'));
-  assert.match(html,/@media print\{\.print-header,\.print-footer,\.dochead,\.meta/);
+  assert.match(html,/@media print\{\.print-header,\.print-footer,\.meta/);
+  assert.match(html,/\.dochead \.btn\{display:none!important\}/,"print hides buttons, keeps title");
 });
 check("M21 allowlist sanitizer: Word HTML cleaned, payloads inert, formatting kept", () => {
   const out=C.sanitizeHtml('<p class="MsoNormal" style="mso-margin-top-alt:auto;color:#123456" onclick="evil()"><b>Bold</b> <span style="font-family:Calibri">Word</span></p><script>alert(1)</script><img src="x" onerror="evil()"><a href="javascript:evil()">x</a><o:p>tail</o:p>');
@@ -549,5 +551,283 @@ check("30-problem UI surface present (backup/conflict/exports/replies/settings)"
     assert.ok(html.includes(n),n);
 });
 
+
+/* ===== audit round: 12-agent critical + major regressions ===== */
+check("audit critical: share-link import wired on init + hashchange, hash cleared", () => {
+  assert.match(html, /window\.addEventListener\("hashchange", function \(\) \{ importShareLink\(\); \}\)/);
+  assert.match(html, /importShareLink\(\); \/\* opening a #share= link imports it on first load \*\//);
+  assert.match(html, /history\.replaceState\(null, "", location\.href\.split\("#"\)\[0\]\); \/\* hash cleared \*\//);
+});
+check("audit critical: copy link owner-only, linkRole disabled, private not overwritten", () => {
+  assert.match(html, /Only the owner can copy a share link/);
+  assert.match(html, /\$\("linkRole"\)\.disabled = !C\.canShare/);
+  assert.ok(!html.includes('$("copyLinkBtn").disabled = !d;'), "private disable no longer overwritten");
+  assert.ok(!html.includes('$("copyLinkBtn").disabled = mode === "private";'));
+});
+check("audit critical: duplicate viewer/commenter banned, copy starts private", () => {
+  const d = { id: "d1", title: "Doc", html: "<p>x</p>", ownerId: "bilal",
+    shares: { sara: "commenter", ahmed: "viewer", ed: "editor" },
+    accessMode: "link", linkRole: "editor", allowedPeople: [{ name: "X", email: "x@y.z", role: "editor" }],
+    comments: [{ id: "c1", authorId: "sara", text: "hi" }], starredBy: { bilal: true },
+    versions: [{ ts: 1, title: "t", html: "<p>o</p>", label: "v" }], suggestions: [], trashed: true };
+  assert.equal(C.canDuplicate(d, "ahmed"), false);
+  assert.equal(C.canDuplicate(d, "sara"), false);
+  assert.equal(C.duplicateDoc(d, "d2", 100, "ahmed"), null);
+  const copy = C.duplicateDoc(d, "d3", 100, "ed");
+  assert.equal(copy.ownerId, "ed");
+  assert.equal(copy.accessMode, "private"); assert.deepEqual(copy.allowedPeople, []);
+  assert.equal(copy.linkRole, "viewer"); assert.deepEqual(copy.comments, []);
+  assert.deepEqual(copy.starredBy, {}); assert.deepEqual(copy.shares, {});
+  assert.equal(copy.trashed, false);
+  assert.match(html, /Viewers and commenters cannot duplicate/);
+});
+check("audit critical: search listener wrapper, trash leaves editor", () => {
+  assert.match(html, /\$\("searchBox"\)\.addEventListener\("input", function \(\) \{ renderLists\(\); \}\)/);
+  assert.ok(!html.includes('$("searchBox").addEventListener("input", renderLists)'));
+  assert.match(html, /doc\(\)\.trashed\)\s*\n?\s*state\.selectedId = visible\.length/);
+});
+check("audit critical: restore oldest at cap 30, queueSave captures doc+html, flush on switch", () => {
+  const versions = Array.from({ length: 30 }, (_, i) =>
+    ({ ts: i, title: "V" + i, html: "<p>" + i + "</p>", label: "Auto snapshot" }));
+  const d = { title: "Now", html: "<p>now</p>", versions, updated: 99 };
+  assert.equal(C.restoreVersion(d, 29, 1000).ok, true, "oldest restore must not crash at cap");
+  assert.equal(d.html, "<p>29</p>");
+  assert.equal(d.versions.length, 30);
+  assert.match(d.versions[0].label, /^Before restore/);
+  assert.match(html, /pendingSave = \{ id: d\.id, html: \$\("editor"\)\.innerHTML \}/);
+  assert.match(html, /function selectDoc\(id\) \{\s*\n\s*if \(id !== state\.selectedId\) \{\s*\n\s*flushSave\(\);/);
+  assert.match(html, /flushSave\(\); d\.html = C\.sanitizeHtml\(\$\("editor"\)\.innerHTML\);/);
+});
+check("audit critical: sync metadata XSS validated in cleanSyncDoc + render escapes", () => {
+  assert.equal(C.cleanSyncDoc({ id: 'x"><svg', ownerId: "bilal", title: "t", html: "<p>x</p>" }), null);
+  assert.equal(C.cleanSyncDoc({ id: "d1", ownerId: '"><script>', title: "t", html: "<p>x</p>" }), null);
+  const clean = C.cleanSyncDoc({ id: "d1", ownerId: "bilal", title: "t", html: "<p>x</p>",
+    accessMode: 'link"><svg', linkRole: "owner",
+    shares: { 'bad"><svg': "editor", sara: "admin", ahmed: "viewer", bilal: "editor" },
+    starredBy: { 'x"': true, sara: true },
+    suggestions: [{ id: 's"><svg', original: "a", proposed: "b", status: "pwned", authorId: '"><x' }],
+    comments: [{ id: "c1", authorId: "sara", text: "hi", replies: [{ authorId: "bilal", text: "yo" }] }] });
+  assert.equal(clean.accessMode, "private"); assert.equal(clean.linkRole, "viewer");
+  assert.deepEqual(clean.shares, { ahmed: "viewer" });
+  assert.deepEqual(clean.starredBy, { sara: true });
+  assert.equal(clean.suggestions[0].status, "pending");
+  assert.ok(C.safeId(clean.suggestions[0].id));
+  assert.equal(clean.comments[0].replies[0].text, "yo");
+  for (const n of ['data-doc="\' + C.escapeHtml(d.id)', 'data-revoke="\' + C.escapeHtml(r.id)',
+                   'value="\' + C.escapeHtml(u.id)']) assert.ok(html.includes(n), n);
+});
+check("audit critical: equal-timestamp conflict recovered, unsaved typing kept", () => {
+  const base = { id: "d1", title: "Doc", html: "<p>base</p>", ownerId: "bilal", shares: {}, updated: 100, versions: [], comments: [], activity: [] };
+  const seen = { d1: C.docFingerprint(base) };
+  const local = { ...base, html: "<p>mine</p>", updated: 200 };
+  const incoming = { ...base, html: "<p>theirs</p>", updated: 200, versions: [], activity: [] };
+  const conflicts = C.detectConflicts([local], [incoming], seen);
+  assert.equal(conflicts.length, 1, "equal timestamp both-changed is a conflict");
+  C.preserveConflictCopies([incoming], conflicts, 300);
+  const merged = C.mergeDocs([local], [incoming]);
+  assert.equal(merged.updated, 1);
+  assert.equal(merged.docs[0].html, "<p>theirs</p>");
+  assert.equal(merged.docs[0].versions[0].html, "<p>mine</p>", "recovered copy survives merge");
+  assert.match(html, /Unsaved typing counts as a local change/);
+  assert.match(html, /\$\("editor"\)\.innerHTML = unsaved\.html;/);
+});
+check("audit critical: backup only owned docs, WebRTC only visible, STUN disclosed, no zero-external claim", () => {
+  const state = { users: [{ id: "bilal", name: "Bilal" }, { id: "sara", name: "Sara" }],
+    currentUserId: "bilal", selectedId: "d2", settings: {}, tombstones: [], notifications: [{ userId: "sara", text: "x" }],
+    docs: [
+      { id: "d1", title: "Mine", html: "<p>1</p>", ownerId: "bilal", shares: {}, updated: 1 },
+      { id: "d2", title: "Sara private", html: "<p>secret</p>", ownerId: "sara", shares: {}, updated: 2 },
+      { id: "d3", title: "Sara shared", html: "<p>3</p>", ownerId: "sara", shares: { bilal: "viewer" }, updated: 3 }] };
+  const backup = C.buildBackup(state, 999, "bilal");
+  assert.deepEqual(backup.docs.map(d => d.id), ["d1"], "other people's docs never leak into backup");
+  assert.equal(backup.notifications.length, 0);
+  assert.match(html, /syncPayload\(true\)/);
+  assert.match(html, /WebRTC peer gets ONLY documents visible/);
+  assert.match(html, /public STUN server only helps/);
+  assert.ok(!html.includes("Zero external dependencies"));
+  assert.ok(!html.includes("no external requests at all"));
+});
+check("audit critical: no green online dot, access avatars wording, tombstones parse/import", () => {
+  assert.ok(!html.includes('class="dot"'), "fake online dot gone");
+  assert.ok(!html.includes(".avatar .dot"));
+  assert.match(html, /Access avatars/);
+  assert.deepEqual(C.cleanTombstones([{ id: "d1", deletedAt: 5 }, { id: "d1", deletedAt: 9 },
+    { id: 'bad"><x', deletedAt: 1 }, null, { id: "d2" }]),
+    [{ id: "d1", deletedAt: 9 }, { id: "d2", deletedAt: 0 }]);
+  const bundle = C.buildSyncBundle([], [], 1, [{ id: "d9", deletedAt: 7 }]);
+  const parsed = C.parseSyncBundle(JSON.stringify(bundle));
+  assert.equal(parsed.ok, true, "tombstone-only bundle parses");
+  assert.deepEqual(parsed.bundle.tombstones, [{ id: "d9", deletedAt: 7 }]);
+  assert.match(html, /var incomingTombstones = parsed\.bundle\.tombstones/);
+  const back = C.parseBackup(JSON.stringify({ format: "ajaia-docs-backup", version: 1,
+    users: [{ id: "bilal", name: "B" }], docs: [], tombstones: [{ id: "d1", deletedAt: 3 }, { id: '"><x', deletedAt: 1 }] }));
+  assert.deepEqual(back.backup.tombstones, [{ id: "d1", deletedAt: 3 }]);
+});
+check("audit major: formatting font exact/reset, size px, strike shortcut, colour guard", () => {
+  const opts = ["'Noto Nastaliq Urdu','Noto Naskh Arabic',serif", "'Noto Naskh Arabic','Noto Nastaliq Urdu',serif", "Georgia, serif"];
+  assert.equal(C.fontFamilyMatch("'Noto Naskh Arabic', serif", opts), opts[1], "Naskh never matches Nastaliq first");
+  assert.equal(C.fontFamilyMatch("'Noto Nastaliq Urdu'", opts), opts[0]);
+  assert.equal(C.fontFamilyMatch("Comic Sans", opts), "", "unknown font resets, not stale");
+  assert.equal(C.sizeValueFor("24px", ""), "pt:18");
+  assert.match(html, /e\.shiftKey && e\.key\.toLowerCase\(\) === "x"/);
+  assert.match(html, /Select some text first, then apply colour/);
+  assert.match(html, /Font \(default\)/); assert.match(html, /Spacing \(default\)/);
+  assert.match(html, /Title\/Subtitle class goes on EVERY selected block/);
+  assert.match(html, /Paragraph inside a Quote leaves the quote/);
+});
+check("audit major: insert verify, markdown code/link guard, URL punctuation, table validation", () => {
+  assert.match(html, /Insert failed — click in the document/);
+  assert.match(html, /closest\("pre,code,a"\)/);
+  assert.deepEqual(C.markdownShortcut("see https://example.com/path. "),
+    { type: "link", url: "https://example.com/path", suffix: ".", matchLength: 26 });
+  assert.equal(C.markdownShortcut("https://example.com/a_(b) ").url, "https://example.com/a_(b)");
+  assert.match(html, /Rows must be a whole number from 1 to 20/);
+  assert.match(html, /savedRange = null; pendingQuote = "";/);
+});
+check("audit major: comments payload replies/author, viewer delete ban, counter warn", () => {
+  const doc = { title: "T", html: "<p>x</p>", accessMode: "link", linkRole: "viewer", allowedPeople: [],
+    comments: [{ authorId: "sara", authorName: "Sara", text: "hi", quote: "x", ts: 1, resolved: false,
+      replies: [{ authorId: "bilal", authorName: "Bilal", text: "yo", ts: 2 }] }],
+    suggestions: [{ authorId: "sara", authorName: "Sara", original: "x", proposed: "y", ts: 1, status: "pending" }] };
+  const back = C.decodeSharePayload(C.encodeSharePayload(doc, "Bilal", "viewer"));
+  assert.equal(back.ok, true);
+  assert.equal(back.data.comments[0].authorId, "sara");
+  assert.equal(back.data.comments[0].replies[0].text, "yo");
+  assert.equal(back.data.comments[0].replies[0].authorName, "Bilal");
+  assert.equal(back.data.suggestions[0].authorId, "sara");
+  assert.match(html, /Viewers cannot delete comments/);
+  assert.ok(!html.includes('id="commentText" placeholder="Add a comment…" maxlength'));
+  assert.match(html, /over the limit, shorten it to post/);
+  assert.match(html, /accepted\|rejected/);
+});
+check("audit major: versions named protected, counters per-doc, diff reorder/code", () => {
+  const d = { title: "T", html: "<p>now</p>", versions: [
+    { ts: 3, title: "T", html: "<p>a</p>", label: "Auto snapshot" },
+    { ts: 2, title: "T", html: "<p>b</p>", label: "My named version" },
+    { ts: 1, title: "T", html: "<p>c</p>", label: "Auto snapshot" }] };
+  C.pruneVersions(d, 2);
+  assert.ok(d.versions.some(v => v.label === "My named version"), "named survives cap");
+  assert.match(html, /var autoCounters = \{\}/);
+  assert.match(html, /\$\("versionName"\)\.value = "";/);
+  const diff = C.diffTexts("<p>one</p><pre><code>x=1</code></pre><p>two</p>",
+                           "<p>two</p><pre><code>x=1</code></pre><p>one</p>");
+  assert.equal(diff.reordered, true);
+  assert.equal(diff.added.length + diff.removed.length, 0);
+});
+check("audit major: MD re-import spans/escapes/table pipe, DOCX link, TXT plain", () => {
+  const md = 'Hello <span style="color:#d4a017">**gold**</span> and \\# not heading\n\n| A | B |\n|---|---|\n| x \\| y | 2 |';
+  const out = C.mdToHtml(md);
+  assert.match(out, /<span style="color:#d4a017"><b>gold<\/b><\/span>/);
+  assert.ok(!out.includes("&lt;span"), "span not shown literally");
+  assert.match(out, /# not heading/); assert.ok(!/<h1>/.test(out));
+  assert.match(out, /<td>x \| y<\/td>/);
+  const round = C.mdToHtml(C.htmlToMd('<p><span style="color:#d4a017">gold</span></p>'));
+  assert.match(round, /color:#d4a017/); assert.ok(!round.includes("&lt;span"));
+  const xml = C.htmlToDocxXml("T", '<p><a href="https://example.com">https://example.com</a></p>');
+  assert.equal((xml.match(/example\.com/g) || []).length, 1, "DOCX link not duplicated");
+  const txt = C.htmlToText("T", "<ul><li>one<ul><li>inner</li></ul></li><li>two</li></ul><p>See <a href=\"https://x.y\">site</a></p>");
+  assert.match(txt, /- one/); assert.match(txt, / {2}- inner/); assert.match(txt, /site \(https:\/\/x\.y\)/);
+  assert.equal((txt.match(/inner/g) || []).length, 1, "nested list not duplicated in TXT");
+});
+check("audit major: AI Urdu punctuation, tone/append/copy, voice, templates rtl/date", () => {
+  const urdu = "یہ پہلا جملہ ہے۔ یہ دوسرا جملہ ہے؟ یہ تیسرا ہے۔ یہ چوتھا جملہ بھی ہے۔";
+  const sum = C.aiAssist(urdu, "summarize");
+  assert.ok(sum.includes("۔"), "Urdu full stop preserved: " + sum);
+  assert.ok(!C.aiAssist("یہ جملہ ہے", "improve").endsWith("."), "no English period on Urdu");
+  assert.match(html, /No tone changes found/);
+  assert.match(html, /Append means END of document/);
+  assert.match(html, /Copy failed — text is selected/);
+  assert.match(html, /microphone permission was denied/);
+  assert.match(html, /send audio to their own speech service/);
+  assert.match(html, /dir="rtl">درخواست/);
+  assert.match(html, /function makeTemplate\(key\)/);
+  assert.ok(html.includes("__DATE__"), "template date filled at creation");
+});
+check("audit major: org recent/tag/empty, find count, entity replace, TOC empty index", () => {
+  const docs = [
+    { id: "1", title: "A", html: "<p>x</p>", ownerId: "bilal", shares: {}, tags: ["work"], updated: 10, lastOpened: 1 },
+    { id: "2", title: "B", html: "<p>y</p>", ownerId: "bilal", shares: {}, tags: [], updated: 1, lastOpened: 99 }];
+  assert.deepEqual(C.sortByOpened(docs).map(d => d.id), ["2", "1"], "recent = last opened");
+  assert.deepEqual(C.filterDocs(docs, "bilal", "#work").map(d => d.id), ["1"], "#tag search");
+  assert.match(C.emptyStateMessage("owned", "", "all", "Projects"), /No documents in folder "Projects"/);
+  assert.match(html, /if \(\$\("findBar"\)\.classList\.contains\("open"\)\) updateFindCount\(\);/);
+  const r = C.replaceText("<p>fish &amp; chips amp</p>", "amp", "X", true);
+  assert.match(r.html, /&amp;/, "entity not corrupted");
+  assert.match(r.html, /chips X/); assert.equal(r.count, 1);
+  assert.deepEqual(C.extractToc("<h1></h1><h2>Real</h2>"), [{ level: 2, text: "Real", index: 1 }]);
+  assert.equal(C.countWords("<ul><li>one<ul><li>two</li></ul></li></ul>"), 2);
+  assert.ok(C.readability("<p>یہ ایک اردو دستاویز ہے جس میں بہت سے الفاظ ہیں اور یہ پڑھنے کے لیے ہے</p>").note.includes("not valid for Urdu"));
+});
+check("audit major: shortcuts Alt+N/guards, mobile tablet/settings, print claims", () => {
+  assert.ok(!html.includes("Ctrl</span>+<span class=\"kbd\">Shift</span>+<span class=\"kbd\">N</span> new doc"));
+  assert.match(html, /Alt<\/span>\+<span class="kbd">N<\/span> new doc/);
+  assert.match(html, /\["b", "i", "u"\]\.indexOf/);
+  assert.match(html, /var inField = target/);
+  assert.match(html, /@media\(max-width:1180px\)\{\s*\n\s*\.app\{grid-template-rows:72px minmax\(0,1fr\) auto\}/);
+  for (const n of ["settingsFocusBtn", "settingsReadingBtn", "settingsLangBtn"]) assert.ok(html.includes(n), n);
+  assert.match(html, /body\[data-page="dark"\] #editor th/);
+  assert.match(html, /\.toast,\.drawer-backdrop\{display:none!important\}/);
+  assert.match(html, /e\.key === "Escape"/);
+});
+
+check("final: DOCX styles/numbering/lists/colour + import rels/numbering/tab", () => {
+  const bytes=C.buildDocx("Report",'<h1>Head</h1><p style="text-align:center"><span style="color:#d4a017;font-size:18pt">gold</span></p><ul><li>one<ul><li>nested</li></ul></li><li>two</li></ul><ol><li>first</li><li>second</li></ol><pre><code>line1\nline2</code></pre>');
+  const zip=C.readZipEntries(bytes);
+  for (const n of ["word/styles.xml","word/numbering.xml","word/_rels/document.xml.rels"])
+    assert.ok(zip.entries[n], n+" present");
+  const dec=b=>new TextDecoder().decode(b);
+  const xml=dec(zip.entries["word/document.xml"].data);
+  assert.match(xml,/w:numPr/); assert.match(xml,/w:ilvl w:val="1"/);
+  assert.match(xml,/w:color w:val="D4A017"/); assert.match(xml,/w:jc w:val="center"/);
+  assert.match(xml,/w:sz w:val="36"/);
+  assert.match(dec(zip.entries["word/styles.xml"].data),/Heading1/);
+  assert.match(dec(zip.entries["word/styles.xml"].data),/TableGrid/);
+  assert.match(dec(zip.entries["word/numbering.xml"].data),/decimal/);
+  const back=C.docxXmlToHtml(xml, dec(zip.entries["word/_rels/document.xml.rels"].data),
+    dec(zip.entries["word/numbering.xml"].data));
+  assert.match(back,/<ul><li>one<ul><li>nested<\/li><\/ul><\/li><li>two<\/li><\/ul>/);
+  assert.match(back,/<ol><li>first<\/li><li>second<\/li><\/ol>/);
+  const wordXml='<w:document><w:body><w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="7"/></w:numPr></w:pPr><w:r><w:t>alpha</w:t><w:tab/><w:t>beta</w:t></w:r></w:p>'
+    +'<w:p><w:hyperlink r:id="rId9"><w:r><w:t>site</w:t></w:r></w:hyperlink></w:p></w:body></w:document>';
+  const rels='<Relationships><Relationship Id="rId9" Type="x/hyperlink" Target="https://example.com/page" TargetMode="External"/></Relationships>';
+  const numbering='<w:numbering><w:abstractNum w:abstractNumId="3"><w:lvl w:ilvl="0"><w:numFmt w:val="decimal"/></w:lvl></w:abstractNum><w:num w:numId="7"><w:abstractNumId w:val="3"/></w:num></w:numbering>';
+  const imp=C.docxXmlToHtml(wordXml, rels, numbering);
+  assert.match(imp,/<ol><li>alpha\tbeta<\/li><\/ol>/);
+  assert.match(imp,/<a href="https:\/\/example.com\/page"[^>]*>site<\/a>/);
+  assert.ok(!imp.includes("<w:"), "no raw Word tags");
+  const ctrl=C.htmlToDocxXml("T","<p>bad\u0001text</p>");
+  assert.ok(!ctrl.includes("\u0001"), "control chars stripped from DOCX XML");
+});
+check("final: entity find/replace, validateState, snapshot byte budget", () => {
+  assert.deepEqual(C.replaceText("<p>A &amp; B</p>","&","and",true),{html:"<p>A and B</p>",count:1});
+  assert.equal(C.replaceText("<p>A &amp; B</p>","A & B","X",true).count,1);
+  assert.equal(C.countOccurrences("<p>fish &amp; chips</p>","&",true),1);
+  assert.equal(C.replaceFirstText("<p>A &amp; B</p>","&","and").html,"<p>A and B</p>");
+  assert.equal(C.validateState(null),null);
+  assert.equal(C.validateState({users:"nope",docs:[]}),null);
+  const v=C.validateState({users:[{id:"bilal",name:"Bilal"}],currentUserId:"ghost",
+    settings:"dark",notifications:[null,{userId:"bilal",text:"hi"}],
+    docs:[{id:"d1",ownerId:"bilal",title:"T",html:"<p>x</p>"},{id:"d1",ownerId:"bilal",title:"dup",html:"<p>y</p>"},null,"junk"]});
+  assert.equal(v.docs.length,1); assert.equal(v.currentUserId,"bilal");
+  assert.equal(v.settings.theme,"dark"); assert.equal(v.notifications.length,1);
+  const d={title:"T",html:"<p>"+ "x".repeat(400000)+"</p>",versions:[]};
+  C.snapshot(d,1,"Manual snapshot"); C.snapshot(d,2,"Manual snapshot"); C.snapshot(d,3,"Manual snapshot");
+  assert.ok(C.versionsBytes(d)<=C.VERSION_BYTE_BUDGET || d.versions.length===1,
+    "snapshot byte budget enforced: "+C.versionsBytes(d));
+  assert.ok(d.versions.length>=1);
+});
+check("final: quota honesty, trashed read-only, suggesting guards, a11y, mobile, print", () => {
+  for (const n of ["Not saved — storage full","d.trashed || !C.canEdit","showUndoToast",
+    "aria-pressed","aria-selected","role=\"tablist\"","syncDrawers","inert",
+    "HEIC/BMP/TIFF","very long (","Dismiss","validateState(JSON.parse",
+    "export includes the last typed","document.title = d.title",
+    "voice service / inserted image URLs","aria-label=\"Search documents\"",
+    "body.focus-mode.show-sidebar","break-inside:avoid","orphans:3"])
+    assert.ok(html.includes(n), n);
+  const guards=(html.match(/Suggesting mode is on — propose the change instead/g)||[]).length;
+  assert.ok(guards>=8, "suggesting guards everywhere: "+guards);
+  assert.match(html,/accept="image\/png,image\/jpeg/);
+  assert.ok(!html.includes('accept="image/*"'), "no wildcard image accept");
+});
 
 console.log(`\nAll ${passed} tests passed.`);

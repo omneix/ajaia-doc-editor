@@ -1,7 +1,7 @@
 # Verification — 30 verified problems (C1–C4, M1–M22, m1–m4)
 
-Date: 2026-12-19. Automated suite: `node test.mjs` → **56/56 pass** (43 previous
-regression tests + 13 new). Both script blocks pass `node --check`; no duplicate
+Date: 2026-12-19. Automated suite at that round: `node test.mjs` → **56/56 pass** (43 previous
+regression tests + 13 new). Current suite: **76/76** (see final round below). Both script blocks pass `node --check`; no duplicate
 element IDs; every `$("id")` reference resolves. No live push was made for this
 fix round — verification below is automated core tests + static UI checks on the
 local `index.html`. Browser-only behaviours (390px rendering, WebRTC between two
@@ -29,7 +29,7 @@ they are marked as such rather than claimed as screenshot-verified.
 | M13 | Three access modes: Private (link off, access cleared) / Only selected people (per-person role + revoke) / Anyone with the link (view/comment/edit); honest link-not-account-verification note | Automated sharing-mode + payload tests | Pass |
 | M14 | Trash with restore, permanent delete from trash with confirm, tombstones sync deletions | Automated organisation tests | Pass |
 | M15 | Auto + manual + named versions, author, **timestamp to the second**, word count, line diff, restore first saves labelled **“Before restore — …”** version | Automated restore-label test | Pass |
-| M16 | 8 font families incl. Urdu Nastaliq/Naskh, point sizes 8–48 + named sizes, Title/Subtitle/H4–H6, justify; controls reflect caret formatting | Automated formatting tests | Pass |
+| M16 | 9 font families incl. Urdu Nastaliq/Naskh, point sizes 8–48 + named sizes, Title/Subtitle/H4–H6, justify; controls reflect caret formatting | Automated formatting tests | Pass |
 | M17 | Colour/highlight explicit Apply + change event; unchanged default applies; mousedown keeps selection | Automated UI test + live previous round | Pass |
 | M18 | Long URLs/words wrap (`overflow-wrap:anywhere`, link `word-break`) in editor, comments, print | CSS inspection + export URL test | Pass (static) |
 | M19 | Word count recomputed from content (formatting-proof) + **character count with/without spaces** in meta bar | Automated count tests | Pass |
@@ -46,7 +46,7 @@ they are marked as such rather than claimed as screenshot-verified.
 All 43 pre-existing tests still pass unchanged (roles, sharing, search,
 templates, autosave logic, formatting, lists, export, comments, snapshots,
 shortcuts, Ctrl+A scope, paste, RTL/emoji content handling in core). New total:
-**56/56**.
+**76/76**.
 
 ## Honest statement (rule 2)
 
@@ -62,3 +62,135 @@ shortcuts, Ctrl+A scope, paste, RTL/emoji content handling in core). New total:
 - Offline/PWA: manifest is inline and installable metadata exists, but a
   service worker cannot be registered from this single file, so offline
   opening is explicitly **not** claimed in the UI.
+
+## Audit round 2 — 12-agent audit (critical + major), 2026-12-19
+
+Automated suite: `node test.mjs` → **73/73 pass** (56 previous, 4 assertions
+updated for deliberate behaviour changes — TOC heading index, nearest point
+size, Alt+N shortcut, print title kept — plus 17 new audit regression tests).
+Both script blocks syntax-checked; no duplicate IDs; every `$("id")` resolves.
+**No live push was made.**
+
+Critical fixes (all covered by new regression tests):
+share-link import wired on init + `hashchange` with hash cleared; copy-link
+owner-only with `linkRole` disabled for non-owners and the private-disable
+overwrite removed; duplicate banned for viewer/commenter and copies start
+private (accessMode/allowedPeople/linkRole/comments/starredBy cleared);
+search/view/folder listeners use wrappers (no stale `renderLists`); trashed
+documents leave the editor (`ensureSelection` excludes trash); restore-oldest
+at the 30 cap no longer crashes (target captured before snapshot, named
+versions protected from pruning); `queueSave` captures doc id + html and
+`selectDoc`/user-switch/delete/restore flush unsaved typing first; sync
+metadata XSS closed by whitelist `cleanSyncDoc` (safe ids, owner, status/role
+enums, share keys) plus `escapeHtml` on rendered attributes; equal-timestamp
+cross-tab conflicts produce a recovered copy that survives the merge, and
+unsaved typing is folded into conflict detection and kept on screen; backup
+exports **only documents the acting user owns** (with a warning confirm,
+restore warns it replaces everything); WebRTC sends only documents visible
+to the acting user, STUN use disclosed, "zero external" claims removed/
+qualified everywhere; fake green online dot removed, avatars labelled
+"Access"; tombstones cleaned/validated and actually parsed on sync-file
+import (previously read off the raw string), backup and storage-event paths.
+
+Major fixes: font dropdown exact first-family match (Nastaliq/Naskh) with
+stale reset, px→pt and nearest point size, Ctrl+Shift+X strikethrough,
+colour no-selection/false-success toast, Font/Spacing (default) reset
+options, multi-block Title class, Quote→Paragraph unwrap; stale savedRange
+cleared on doc switch, insert success verified before toasts, markdown
+shortcuts guarded inside code/links, typed-URL trailing punctuation, table
+prompt validation toasts; comment/suggest tab quote capture, pendingQuote
+cleared on switch, share payload preserves comment replies + author ids,
+accept/reject notifications, maxlength silent truncation removed with
+over-limit counter warnings, viewer comment-delete banned; per-document
+auto-snapshot counters, named-version cap protection, versionName cleared,
+diff shows title changes/reorder/code/table lines without nested duplicates;
+Markdown re-import keeps sanitised raw spans (no literal `<span>`), escapes
+and `\|` table pipes round-trip, DOCX link no longer duplicated, TXT export
+plain with list markers/link URLs/no nested duplication, print keeps the
+title, hides toast/buttons and forces white page (incl. dark page th/mark);
+tablet (≤1180px) bottom nav opens panels, focus/reading/language exits in
+Settings (reachable on mobile), light-theme contrast raised, bottom-nav
+height auto, Escape closes drawers/find; Urdu summarize/improve respect
+۔ ؟ 。, tone-unchanged toast is honest, AI append goes to document end,
+copy failures toast with fallback, voice errors explain the reason with a
+privacy note and RTL insertion for Urdu, Urdu templates are `dir="rtl"` and
+template dates are filled at creation time; Recent sorts by `lastOpened`,
+folder empty states, `#tag` search, find count updates while typing/on doc
+switch, entity-safe find/replace, Alt+N replaces Ctrl+Shift+N, explicit
+Ctrl+B/I/U handling with modifier/field guards, TOC index counts empty
+headings, Markdown-export leak guards, nested-block word count, readability
+Urdu-validity note; docs claims qualified (offline, zero-external, DOCX,
+future list, paste) and the submission bundle regenerated from current files.
+
+Honest remaining gaps: browser-only behaviours (tablet/mobile rendering,
+two-device WebRTC, print preview, voice recognition, colour-picker feel)
+still need one human pass — they are static/core-verified only. Restore
+still replaces all browser documents by design (now behind an explicit
+warning); same-browser tab sync still carries full local state (one shared
+`localStorage` — the visible-only restriction applies to WebRTC/sync-file/
+backup leaving the browser). Font-default reset strips font-family/face
+from intersecting runs, which is approximate for partially-selected runs.
+
+## Final fix round (2026-12-19, audit coordinators A–F + E critical)
+
+Automated suite: `node test.mjs` → **76/76 pass** (73 previous + 3 final-round
+regression tests). Fixed and covered where automatable:
+
+- **DOCX export** now ships `word/styles.xml` (Title/Subtitle/Heading 1–6/
+  Quote/List Paragraph/Code/TableGrid with borders) and `word/numbering.xml`
+  (bullet + decimal, 3 levels); list paragraphs carry `w:numPr` + `w:ilvl`,
+  nested lists stay nested, colour/highlight/alignment/font-size/font-family
+  export as run properties, code blocks export line-by-line, images export as
+  labelled placeholders, and XML-invalid control characters / lone surrogates
+  are stripped so export cannot produce invalid XML.
+- **DOCX import** reads `word/_rels/document.xml.rels` (hyperlink targets
+  become real links) and `word/numbering.xml` (`w:numPr` lists import as real
+  nested `<ul>`/`<ol>` merged into one list, ordered vs bullet preserved);
+  `<w:tab/>`/`<w:br/>` become whitespace, never raw tag text; each part is
+  size-capped (20 MB decompressed) against zip bombs.
+- **Find & replace** is entity-aware: searching `&` or `A & B` matches the
+  visible text and replacement can never corrupt `&amp;` into `andamp;`.
+- **Quota honesty:** a failed persist shows "⚠ Not saved — storage full"
+  instead of a false "✓ Saved"; backup-restore and sync-import success
+  toasts only appear when the save actually succeeded.
+- **Corruption safety:** persisted state and backup settings/notifications
+  are shape-validated (`validateState`/`cleanSettings`/`cleanNotifications`,
+  duplicate doc IDs dropped) — corrupted localStorage degrades to clean
+  defaults instead of bricking the app.
+- **Snapshot byte budget:** version history is capped at 30 versions AND
+  ~0.9 MB of snapshot HTML per document (newest always survives).
+- **Share links** over ~60 KB warn before copying; **exports flush** pending
+  autosave first so the last typed characters are included.
+- **Trash** shows an Undo toast; trashed documents open read-only.
+  **Conflict banner** has a Dismiss button.
+- **Suggesting mode** guards now cover line spacing, font reset, find &
+  replace-all, link insert/edit and AI append/replace — no direct-edit
+  bypasses. **Point sizes** work at a collapsed caret and re-size
+  already-sized text. **Image upload** accepts only PNG/JPG/GIF/WebP/SVG and
+  says so (HEIC/BMP/TIFF rejected with a clear message instead of silently
+  vanishing on save).
+- **Accessibility:** document items open with Enter/Space and carry
+  `aria-current`; closed drawers are `inert` + `visibility:hidden` with
+  `aria-expanded` on their buttons; tabs use `tablist`/`tab`/`tabpanel` +
+  `aria-selected`; toggles expose `aria-pressed`; placeholder-only fields
+  have `aria-label`s; toolbar buttons are labelled; the editor is
+  `role="textbox" aria-multiline`. Light-theme badges/status/toast/focus/
+  selection contrast raised.
+- **Mobile:** Urdu toggle and Focus stay reachable in the top bar at 390px,
+  focus mode no longer traps (drawers still open, Esc exits focus), share
+  grid cannot overflow.
+- **Print/PDF:** document title prints in full (and becomes the PDF
+  filename), code blocks print readable, headings keep with next line,
+  table headers repeat, rows/images do not split, orphans/widows controlled,
+  empty-editor placeholder never prints.
+- **Voice disclosure:** UI and docs state plainly that some browsers send
+  audio to their own speech service; network-touching features are exactly
+  WebRTC STUN discovery, voice recognition, and inserted/shared https
+  image URLs. No other external requests, no trackers.
+
+Honest limits unchanged: local-first (no accounts/cloud/CRDT — roadmap),
+PDF is print-to-PDF, DOCX embedded images export as labelled placeholders
+and import does not extract embedded images/headers/footnotes, Urdu UI is
+the main labels (not every string), and browser-only behaviour (390px
+rendering, two-device WebRTC, voice, print preview) still wants one human
+pass on the live link before submission.

@@ -7,7 +7,7 @@ over an overextended build. So the product slice is: **one polished editor where
 the full loop works end to end** — create → write with formatting → import a file
 → share with roles → comment → snapshot/restore → export — with zero setup for
 the reviewer. A single self-contained HTML file is the deployment: no install,
-no accounts, no paid dependency, works offline, and the live link can never
+no accounts, no paid dependency, no external scripts/styles (user-initiated WebRTC STUN discovery, browser voice recognition (some browsers send audio to their own speech service), and inserted/shared https image URLs excepted; offline opening is not claimed), and the live link can never
 break because a free-tier backend went to sleep.
 
 ## Structure (all inside `index.html`)
@@ -27,7 +27,7 @@ break because a free-tier backend went to sleep.
    sizeValueFor/lineSpacingValue` — which block style the dropdown shows,
    what Enter does in a heading, list-nesting limits, current size/spacing).
    Because it is pure, `test.mjs` extracts and unit-tests the exact shipped
-   code with Node's built-in assert — 56 tests, no framework.
+   code with Node's built-in assert — 76 tests, no framework.
 2. **App layer** — state, rendering, and event wiring. One `state` object
    (`users`, `currentUserId`, `selectedId`, `docs[]`) is the single source of
    truth; every mutation ends in `persist()` + a targeted re-render.
@@ -95,7 +95,7 @@ avatars mean access and the open-tab count is the only live presence.
 
 ## Verification
 
-- `node test.mjs` — 56/56 pass (permissions incl. commenter/viewer comment
+- `node test.mjs` — 76/76 pass (permissions incl. commenter/viewer comment
   rules, sharing modes + people list + share links, sync-bundle merge, conversion
   incl. numbered lists/tables/URLs, sanitisation, find & replace, AI assist,
   .doc export, auto-snapshot policy, no-external-dependency assertions).
@@ -111,7 +111,7 @@ avatars mean access and the open-tab count is the only live presence.
 - **Conflict safety:** sync merges compare against the last-synced fingerprint
   per document; when both tabs changed a document, a banner shows and this
   tab's version is preserved in History as a recovered conflict copy.
-- **Backup:** full-state JSON backup/restore (documents, comments incl.
+- **Backup:** JSON backup/restore of the acting user's **owned** documents only (comments incl.
   replies, shares, snapshots, users, settings, notifications) with confirm.
 - **Sanitizer:** browser `DOMParser` + allowlist serializer for tags/attrs/CSS;
   the pure core applies the identical allowlist in Node tests. Word HTML
@@ -122,4 +122,4 @@ avatars mean access and the open-tab count is the only live presence.
 - **Honesty:** simulated presence removed; avatars mean access, tab count is
   the only live presence; AI assist is labelled on-device; PWA manifest is
   inline but no service-worker/offline claim is made from a single file.
-  See `VERIFICATION.md` (56/56 tests).
+  See `VERIFICATION.md` (76/76 tests).

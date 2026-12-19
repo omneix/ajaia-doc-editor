@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>AJAIA Docs — Write Together, Ship Beautifully</title>
 <meta name="description" content="AJAIA Docs: a premium local-first document editor with roles, comments, version history, backup and sanitised imports. Documents are stored only in this browser unless you export or share a link.">
 <meta name="theme-color" content="#100e0c">
@@ -49,7 +49,6 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:rgba(212,160,23,.25);border-radius:99px;border:2px solid transparent;background-clip:content-box}
 ::-webkit-scrollbar-thumb:hover{background:rgba(212,160,23,.45);background-clip:content-box}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@keyframes pulseDot{0%{box-shadow:0 0 0 0 rgba(50,213,131,.55)}70%{box-shadow:0 0 0 7px rgba(50,213,131,0)}100%{box-shadow:0 0 0 0 rgba(50,213,131,0)}}
 @keyframes shimmer{from{background-position:0% 50%}to{background-position:200% 50%}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
@@ -79,7 +78,6 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}
   box-shadow:0 6px 16px -6px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.35)}
 .avatar:hover{transform:translateY(-2px) scale(1.06);z-index:2}
 .avatar:first-child{margin-left:0}
-.avatar .dot{position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;border-radius:50%;background:var(--ok);border:2px solid var(--ink-850);animation:pulseDot 2.6s infinite}
 
 /* ---------- Controls ---------- */
 select,input[type=text],input[type=search],textarea{color:var(--text);border-radius:11px;padding:10px 13px;
@@ -339,7 +337,75 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
 #editor hr{border:0;border-top:2px solid #d4a017;margin:22px 0}
 .notif-item{padding:9px 0;border-bottom:1px solid var(--line)} .notif-item.unread{font-weight:800}
 .settings-grid{display:grid;gap:8px}.settings-grid label{display:flex;justify-content:space-between;gap:10px;align-items:center}
-@media print{.print-header,.print-footer,.dochead,.meta,.toolbar,.topbar,.sidebar,.panel,.statusbar,.readonly-note,.conflict-banner,.findbar,.mobile-nav{display:none!important}}
+@media print{.print-header,.print-footer,.meta,.toolbar,.topbar,.sidebar,.panel,.statusbar,.readonly-note,.conflict-banner,.findbar,.mobile-nav,.toast,.drawer-backdrop{display:none!important}
+  .dochead{display:block!important}.dochead .btn{display:none!important}
+  #docTitle{display:block!important;color:#000!important;background:#fff!important;border:0!important}
+  body[data-page="dark"] .paper,body .paper{background:#fff!important;color:#000!important}
+  body[data-page="dark"] #editor,body[data-page="dark"] #editor h1,body[data-page="dark"] #editor h2,
+  body[data-page="dark"] #editor h3,body[data-page="dark"] #editor .doc-title{color:#000!important}
+  #editor th{background:#eee!important;color:#000!important}#editor mark{background:#fff3a3!important;color:#000!important}}
+/* audit round: tablet panel access, contrast, dark-page table/mark, nav height */
+@media(max-width:1180px){
+  .app{grid-template-rows:72px minmax(0,1fr) auto}
+  .mobile-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
+    padding:7px 10px calc(7px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--line);background:var(--ink-900);z-index:30}
+  .mobile-nav button{min-height:44px;border-radius:11px;border:1px solid var(--line);
+    background:var(--ink-800);color:var(--text);font-weight:800}
+  .statusbar{display:none}
+}
+@media(max-width:720px){.app{grid-template-rows:64px minmax(0,1fr) auto}}
+body.light{--muted:#453f33;--faint:#5f5748}
+body.light .tab{color:#453f33}body.light .tab.active{color:#131110}
+body.light .panel h4{color:#5f5748}body.light .small,body.light .hint{color:#453f33}
+body[data-page="dark"] #editor th{background:#2c2720;color:#f0c94a}
+body[data-page="dark"] #editor td{border-color:rgba(212,160,23,.35)}
+body[data-page="dark"] #editor mark{background:#8a6d1a;color:#fff8df}
+#editor [dir="rtl"]{text-align:right}
+
+/* ===== final fix round: a11y, mobile focus/Urdu, light contrast, print ===== */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+body.light .badge{color:#5f4700;background:rgba(168,123,15,.16);border-color:rgba(120,88,0,.55)}
+body.light .badge.shared{color:#5f4700}body.light .badge.viewer{color:#6b3d00;background:rgba(180,110,0,.16)}
+body.light .saved{color:#0b6b3a}body.light .saving{color:#8a5a00}
+body.light .readonly-note{color:#5c3a00;background:rgba(240,201,74,.22)}
+body.light .toast{background:#131110;color:#f5efe0}
+body.light .statusbar .secure{color:#7a5800}body.light .star-on{color:#8a6200!important}
+body.light :focus-visible{outline-color:#8a6200;box-shadow:0 0 0 5px rgba(138,98,0,.25)}
+body.light ::selection{background:rgba(212,160,23,.55);color:#131110}
+#editor:focus-visible{outline:2px solid var(--gold-main);outline-offset:4px}
+body.light .danger{color:#a11d0d}
+@media(max-width:1180px){.panel{visibility:hidden}body.show-panel .panel{visibility:visible}}
+@media(max-width:720px){
+  .sidebar{visibility:hidden}body.show-sidebar .sidebar{visibility:visible}
+  /* Urdu toggle + Focus stay reachable on phones (no focus-mode trap) */
+  .view-controls{display:flex;gap:5px}
+  .view-controls #themeBtn,.view-controls #readingBtn,.view-controls #pageColorSel{display:none}
+  .view-controls .btn{padding:8px 9px;font-size:12.5px;min-height:40px}
+  body.focus-mode.show-sidebar .sidebar{display:block!important;visibility:visible}
+  body.focus-mode.show-panel .panel{display:block!important;visibility:visible}
+  .sharegrid{grid-template-columns:minmax(0,1fr) auto}
+  .sharegrid input,.sharegrid select{min-width:0}
+}
+@media print{
+  #docTitle{width:100%!important;max-width:none!important;min-width:0!important;
+    white-space:normal!important;overflow:visible!important;font-size:22pt!important;
+    padding:0 0 10pt!important;margin:0 0 12pt!important}
+  .paper,.main,#editor{min-height:0!important}
+  #editor{font-size:12pt!important;line-height:1.6!important}
+  #editor:empty:before{content:""!important}
+  #editor pre{background:#f3efe4!important;color:#131110!important;
+    border:1px solid #c9c2b2;white-space:pre-wrap;break-inside:avoid;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #editor code{background:#f3efe4!important;color:#131110!important}
+  #editor h1,#editor h2,#editor h3,#editor h4,#editor h5,#editor h6,
+  #editor .doc-title,#editor .doc-subtitle{color:#000!important;break-after:avoid}
+  #editor p,#editor li,#editor blockquote{orphans:3;widows:3}
+  #editor table{break-inside:auto}#editor tr{break-inside:avoid}
+  #editor thead{display:table-header-group}
+  #editor img{max-width:100%!important;height:auto;break-inside:avoid}
+  #editor a{color:#000!important;text-decoration:underline}
+}
 </style>
 </head>
 <body>
@@ -347,11 +413,11 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   <header class="topbar">
     <div class="logo"><span class="company-logo"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABCwAAAEBCAMAAACExsTtAAAAFVBMVEVMaXH9/f3+/v79/f3////9/f38/PzBWl0gAAAABnRSTlMAhkrlG7/5aI02AAAACXBIWXMAACE4AAAhOAFFljFgAAAUhklEQVR42u2d6a7dNhKE3Qv1/o88uTNA4nHseyiJS1Wx+SOAAcdHElkfu4tL//hRrZpis2ae9RmqVav2qfn1V4siRjXKqS4+tVYfaTAsriIGkUCu75rXt/i/Fsjac1pY/LeJAENYUBnfvlsrWLDAIunCHv/N96UnhrKg/IM6smBBAou/Ht40xt4XMUpQgK19eDcrWHDAIr+eLmV0Fay8EBZUMifpBYtfn92UJuGwLEFxycMLFgxd7YRB7kdhXXy4UBZUfHy3VrBggEUQ9tZnWPDhQlhQ/rm3IgsW+LAwxnmrBxZ/JSMlKA435jCLkxYW/6zXMQ3FLlhwvZKwoLp6qxUs4GFhlEOxExZXeAmKQRxnWZyssEjSefjqbVaCInBjzspDWGERpBNXNyyuliUoeDfmLIuTFBbOOnFdYrRQFpSJBYGHwuLX0wihCAsKWggLKrv7qWCBLESjHYuhRQtlQXl3P3nBAhcWyRvm3oIFvsSUBRVyZvSRsAje/roHC/jXEhZUPwePsTgZYeHEM9dNWIC/lrKgTKaXTobF7+9aaTr7HXk0JiyoDKV08VhYGPNgvAsL6HGoLCi/1UtZsICERVLHubdhgZzsKwuqSXlLp8KiUXfYfVgAQ1BYUHmzkwoWiN/Buaeu+7DAjd+VBWVSRvSpsAjurNjuwwJ2ICoLKoSspWNhYeSj8QksWgkK2405xeIkg0Wyr+U/gQUoBJUFJeVDnwoLY++xR7BoJShoN+aUPIQLFk6/TfARLCCnZGVBKTlLx8Ii6OeuZ7CwEhS0G3NIHkIFC+Mfjs9g0UpQ2G7MGafJmGDRs7u4ScICMA9RFpRO+HcuLEygy/wSGYjCgsrruq6yOKlh4QqTl4sMRGVBPewjfYuTCBahMHk9HIhRgsJ2Y47IQ3hgYRJbf56KLEtQEF3UTrY4aWDRf3dCqxC3BDVJEs1ODi1oYGEaoa5rzMjCgvrWjfFv56xWsKATGfLs9RQWrQSF0EP5vWCyYEGXI1vBogT1Y8KRF/vw6lawoFvVBw4tHi45gi2HCAsqPyW4ce6FWRywSJnl/KewuEpQ+wURCjeqyMPCZJbzJWChLKj4FBTlubs4KWDh/JuYpGAhLCj/bLe0Yy1OCliEzuafx7DIEtRuN6Z1vL4VLPjOLMF6nAKwEBZUduRPeazFSQCLlNpXzA8LZUFZz/xzrMVJAIt2KR1Z4oeFsqCiZ/rxUy1OfFhobGN6fQLLS1Cbx5p3TV/Kp8ngYZFP1QU6f9HDQllQrU8Hp54mg4eFPWUF6JCkh4WwoLLzmU/daoEOi8dLjahDkh0WyoLyXtOonWlxosOivYAF5II+OyyUBdV9WvbQrRbgsPA3rICcwBo5LIQF5d3f//uV4SxYcLmbsBMYOSyUBWX9KjjT4sSGhb1jBeKYbNwGjLCg8sbznrnVAhoWeb1tVrAoQQ0Pmk61OKFh0V7DAi+0MGpYKAuq3RHBkXkIMiz8et9awaIENezIS+ffVrU4gWHx1t3EnMGoYaEsqJsXh56YhwDDwkawAi60oIaFsqBuXkl+osWJC4sxgQVVxQ341xAWlN8FW5x3YRYuLMYEFnDxrhFHSMqCanclcKDFCQuLUYEFWscxw0JYUHn7Sf067sIsWFj4Nax5waIENdaNOdPihIVFjINFq5JkJaixbszHz9EKFpSBBdaodN6SZMKC8gfDJ4+zOFFh0UbCIrJgUYJ6PNzyyf9kBQueUyGoPccLC2FB5aOnPM7iBIWFjYUFUGjhrCXJlAXlz5LYOMziBIVFjIUFUHpMCwtlQT2scnKaxYkJC79GNy9YlKAe9Yk9DLYET5NhwsKGwyLoYZElKKA14SMtTkxYtOGwgOk61srIwoJ6fhH5YXkIJCxyPCtgokJSWCgLyh/nr3mWxQkJC58AC5TQghQWyoJqzz/7WafJIGFhM2ABAnpSWAgLKl88nx9lcULCok2BReOGhZegNkjA36zxW8GCFRYgfUcJC2VBxZvBf5TFCQmLmAMLjLCQEhbCgnpXOS2vg06TIcIir0s4tGCEhbKg2ruHO2mrxVGwgCA9IyyEBfW22vtJFiciLHwaLFqVUS9BDXRjDttqcRYsEDov+HIoZUG9Lt98kMV5GCwA4kJCWAgLyl9/cj/H4jwMFuArdZhPriyoAZeEnmNxngaL/aEFXxl1YUHlgJFvx1yYddZqCEIWSQcLZUH5gC+e1ykW53Gw2N57dLBQFtSQ+4TbKRbnebBoBYsS1NBirMdYnCdt98bwnNhKkikLyobEO3nKabIDYYG8CwgQFsKCykHj/pStFiedOsVgPRkslAXlg0aJH2JxHnT5DcNp7xIU2ZrwUVstjoRFY4RF/ChBYQZNn1aGs2BBuitre2jBBQtlQdmwIZLXEaHFMbd7w8CeCxbKghpYtPmMrRZnwgL2CCccLIQF5QOf5wyL85giQzChhTHVL1QWVBv5OEdstTilfCFOaEhV7FRYUDl00B9hcZ5SGBknNGSChbKgxpYzOSIPwYTFfNNi31FHpsrIyoKKsd/6BIsTExbzTYt9iSQTLIQF5YOfxQ44TQYKC1sQWmTB4mBBtcFRzgmnyUBhsSAP2dWBRLAQFtT4WiZN/8IsUFisyEM22U5O87jKgvLh2DrA4jTGnYPUy6c8sFAW1ITiBCFvcaLCIkM1EeEpoy4sKJ8w4vUtTlRYLAkttnicNLBQFpRNmEP0T5PBwmLBvqw9PUgDC2FBzSnVLG9xwsJiicW5IzhkgYWyoHxKNmTqFicuLJaEFo0IFsa9yQJJUHNqr6a6xYkLizWhxQbek8BCWFA5KdpUP01mgocowD1ODlgoC8omfWYXtziBYbFkQWRDF3I8qbKgYlasKZ6HIMNiyV6L9aEFRxl1YUH5tOEubnEiw2JNaNEKFocJat494+JbLaBhoelxUsBCWFA5cTG9SVucGLBItxYRzTz1l08ZYKEsqJm10bQtTgRYpP2kH0t1jzMIoKYsqJgYZmpvtdgPi/z1EX7GhaLH2QhgISwonzoUpC3O7bDI9m2PCYYWBLBQFtTcMorSechuWPx2mvl5OIacx9nwrxgWFlROHgjKFudmWPwhJP3po+p5nPiwUBaUTf7EynnIZljYZ/XKLZ/i1y9UFtTsa0Dz0rU498LCO7pNzuPEh4WwoHz6jQVN98KsvbCIHvWqeZzwxU6VBWXTMSVscW6Fhfd1nFhoAQ8LYUHl/ATo+0g4ChZzw10xjxMdFsqC8gW/q2tx7oSF9c71Wh6ngd8BqCyoFVWOXNbi3AiLT87lao+zYCEvqDV1S2Qtzo2wsP65XsrjBIeFsqBsyUA3VYtzHyzyhukotXwKXuxUWFAZS5If2a0W+2Bhd+Z6pSoi2PULlQXli1jcRC3ObbDIe3O9kMeJDQtlQbVFgFLdarENFnZvPXNJItIKFsqCymVfNzRPk+2CRd7NDHQ8TmhYKAvKlg1zUYtzFyzsrumo43FCw0JZULHsB0W3WmyCRd6f62U8TmhYCAvKFy41aVqcm2BhDxSiUikZGRbKgmoL4aSZh+yBhT/JDFQ8TuTKyMKCypVsSkmLcw8s2iOJmMbyKTAslAVlSyPKphhabIGFPzMdRTxOYFgoC2rtneKSFucWWMTDzEDD4wSGhbCgfHE8GYKnyXbAwh+LpCmEFriwUBaULZ4QFS3OHbCIx/LNS8HjhIWFsKCWV1jNS+/CrA2w8BcqkfA4UWGhLChfnhUIbrXYAIv2Qr4Sy6eoz6UsqPUlE03P4twAi3jjIyh4nKiwEBaUr5/mU8/iXA+LfCdfAY8TtIy6sqBsg3D1LM71sPB38k3+0AIUFsKCytjQ2y5ncZJEFj8Jhd/jDMgrhZUF5Vs6O9QsThZY/DNa+T1OTFgoC6oB3kjdChbTtLLY4/TjyqgLCyr35Jx5iZ0m41g61fI4IWGhLKgPzsi0FmIWJ8WmrF8me/bl04ZYv1BZUCsSV+SCmSdt9/7XNGPc1+BAwkJYUH5hNi9YzOs8FY8TsSSZsqAa6LtZwWKeWhaHFn4SLIQFlaCvxmdx7rkpy95O9tQeJyAslAVlqO9GF1rAX9j7+69L7XECwkJZUAH7bq1gMeJUAEQiMiu0AISFsKD8wm1esOjsRGsB7nEaGCz8NHtzxEsb8LtZwQLkwWHJjwcLYUEl8KuxWZy0sFjicbYzYKEsKOSgiS0P4YUFr8cJBwtlQQX0u7WChU4iMiVOhKtfKCwobA6SXZhFDAtajxMNFsqCMvB3s4KFkMeZQOK08+zNl6+dAf5uUbAoj5MIFsqCQg+auCzObbBId394qpn9GhwwWCgLqsG/WytYfODEk/1Yv3sgTo8TDBbCgsoLvxFZnG01+tJbDJtnOD1OLFgoC8oI3s0KFn8amRZDM1jK0MI1dn0QCCoI3i0KFn9AxfAElvEaHKwy6sKC8ouh8VicsW6EDkHFr+OG0eNMJDNMWVCN4t14LM5105nHlGHT+CJFKFgICyopXo3nNFmugkXapFFD6HEiwUJZUMbxbjQWZy6KwbNN88UJPU4gWCgLKkjejSUP8TWwGDb926YxYRCwiDPtzYeC8oulucqerBFvMi5VyF2DwjVhoSwoo3k3k4FFArHCNI6I4MBCWFBJ82osFmdbUAZroAWZ+05CuWIZdWVBfR80NV/bFEKLmD+lDpSyiVyDEyj1C5UFFVA2QeO3ODtmloazkP9HvbItn8LAQlhQjrXH2vhPk/l8jdgKuTrX8UAUWCgLyrDWH5I/DzGmm9hD5hqcBnKcWVhQH4LNBHMHGU6TtenG3sAEwXff9uRisFAWlKN5BL5mbLXcWQ43UZKQ0LnqGwQWyoJqcLugYsXXtnnLsD57tS5j1bxO5XGCwEJYUIkX9K+wOG2i/dFmJ+q27uSnE4UWDWIfqbKgDM9OXLDVwmZe6zx7Ms2VhkHjCS0wSpIpCyoAFyqnW5w58/V89vC0lUsRRB4nBiyEBeWISw82uW//FsAU26JNzpJzrUqNZvkUAhbKgsJzYz7PZm3cPz9hSSRnn0aItfE/j8cJAQthQSXmdsk29bHa1JUsm6wNX717ksbjRICFsqAM8yDGVIvTpjpOOXt0xvL5nMXjRICFsqDiwrxqZmIeYnP9aZu8sL88sFh04jo3wsJUz5ANFZSj7qyeZ3H63NWsnOznZWyYzUk8TgBYKAvKUM9sTTtN9jux2erAwjDuYEqoguCuUJJMWFCJexq8zfHDfj/sbfHliw6xbGpYd0q+9zj3w0JZUI57z4xN6d4/TZGjRkvfFBwQgcUtcVJ4nPthoSyowL1Je85Wiz+O+UH7LWzy2Mxd2kyG0GI/LIQF5ch3Us2wOA1jod8RiuIF3n3VjR0WyoIy5CupJmy1+PZ9Y5nBFhDLpr5vFWbW1Ou7L+sSFlRi1/OJ0TGrT55fevVkCPuxArFuTnDDQllQjn193eg85LOW3xkX3XNvEgYWFB7n7srIyoJq2Bfj5tgO7tHym1SkmxWNMrBgWD7dDQthQSX6lftDT5N1avlxcGHzE3Pb7A4YfGixt36hsqAMvZjP0K0W3SPdnnRq2vyBOdJibLsfYE5iv7d+obKgAr1c+YfBGZNmxbg/u3lcXIFFwpb7bTsu4Qz1TRZvBeX4hb/GWZz38u3wnBRWvAksAIL9Bh5a2M6SZMqCavh1v3zcJHRzmEd/MpIWS7RgAMfB0T1O3wkLYUGBrwl35aA5M99uXeGF30PF88DCIVxEcI8zN8JCWVDGUCNwoMX5RGyfeJHWlgXZAXHPzBKPM9ebFtNv3uEWVDBUH85ri8X58080+z0x8m5M8c6+c5DlSXCP0/bBQlhQBG5Mx0zha9y51sz8q2V+/desxepBGSgbn7A9ztwGC2VBNfQ14eEW55oQetKcbjD7nsA9zrYLFsKConBjOlaGk4oWEPux3p7Fx/Y4bRMslAXlSwrVou3i3E2LZN3ovfojPh+AD5/OJ58hoxYUhRszOg9ZE0NP+KyJcwp80Udsi0MLP8LefCYoJwmaBluce2nRfigEFosSEV8bWvhcCVILimJNeMrFvfto8SK0hgos1qyILCarn7DJ4pmgphXl2LAynCy0SAht+ro7zHflbLH+sygLimRNuEsqNvOEKITB72iBxRJaxFI32I/YZPFIUCRrwjMszl1rIgZRCHlY8uzIX6wtv95bWFDJ48Z0aNsZaGEYulxdeW2Txwl29ye1oIjcmDm1ybLxsAJpP9baJZGVHqedYm/eFhTNmnDXJPZIAcbCCrRl05WfcGEtJjtjk8V9QTlV0DR8q8V6m9N2XFg9f9S60D5OO2STxW1BNa6g6eMc9ixcXZeKOMj8PXzP8XTvx5Y9mk2sT84sqGTj4MeeT9yNiNsqYSw5nzCbFi8e2WGCP2pBGdOa8JytFgtXRV5WZzdkVty8qnjtNTi+7E5xZUEF05pwnyPzvJ8DumbOQFtg1rlHg03hfBUshAVF58Z07Ety0KnxdWH2QGfF7PAsFj1ZO8jevCEoOjdmmsU5fVnEEmW9Yep9ClPDM1tDi3aQvdkvKKYjL/2qeaWFSbhoOZv/Kx9lV3j2CnP9K15xxBmyu4KiOvIy3eKch4vAuTci5g/YievQtuQTxhlnyG4KitCNmZyHzMDFCFSMcgPakvHqDXKbSu9HjJPszV5BUboxU06T/bu02LgExHEWGmJZl85KRtqKeSCOsjc7BWWcQdPsPORJ0dI/Bv2+5JISMFT8r+5SA1x+7nNgD9pk0SsoTjdm1mmy95VL/z0NWuLsYGjr57UHBR1XLOV8ji6Osjf7BMUaNH1eGRjWLS94MZAUrwOL6KvrPCW+GA0MW9Cth2UhPYKiXBNeY3G+nB7DBosznmOime8Of/OrxmOL/ZWS/79bY/RPlKCqfc1E3UM9AMRZrRdif1HMvkDWIjjMhWokI+tDCeT4Kphcw4y4h/9b6PqLH9WL1QbORu3v9vWnr5Lq9WmqVatWrVq1atWqVatWrVq1atWqVatWrVq1atWqVatWrVq1atWqVTu9/QcgNbyjgyq8/gAAAABJRU5ErkJggg==" alt="AJAIA logo"></span><span class="wordmark">AJAIA <em>Docs</em><small>Write together · Ship beautifully</small></span></div>
     <div class="spacer"></div>
-    <div class="presence" id="presence" title="People with access to this document. This shows access, not live presence."></div>
+    <div class="presence" id="presence" title="Access avatars: people with access to this document. This shows access, not live presence."></div>
     <div class="view-controls" aria-label="View controls">
       <button class="btn small icon-btn" id="themeBtn" title="Toggle dark / light theme" aria-label="Toggle theme">◐</button>
-      <button class="btn small" id="focusBtn" title="Focus mode">Focus</button>
-      <button class="btn small" id="readingBtn" title="Reading mode">Read</button>
+      <button class="btn small" id="focusBtn" title="Focus mode" aria-pressed="false">Focus</button>
+      <button class="btn small" id="readingBtn" title="Reading mode" aria-pressed="false">Read</button>
       <select id="pageColorSel" aria-label="Page colour" title="Page colour">
         <option value="cream">Cream page</option><option value="white">White page</option>
         <option value="gold">Gold page</option><option value="dark">Dark page</option>
@@ -362,7 +428,7 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     <select id="userSwitch" aria-label="Switch user"></select>
   </header>
 
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar" aria-label="Documents and settings">
     <div class="newrow">
       <select id="templateSel" aria-label="Template">
         <option value="blank">Blank document</option>
@@ -371,7 +437,7 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
       </select>
       <button class="btn primary" id="newDocBtn">+ New</button>
     </div>
-    <input type="search" class="search" id="searchBox" placeholder="Search documents…  (Ctrl+K)">
+    <input type="search" class="search" id="searchBox" aria-label="Search documents" placeholder="Search documents…  (Ctrl+K)">
     <div style="display:flex;gap:8px;margin-top:10px">
       <button class="btn small" id="uploadBtn" style="flex:1">⬆ Import file</button>
       <input type="file" id="fileInput" accept=".txt,.md,.markdown,.html,.htm,.docx" hidden>
@@ -387,8 +453,8 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
         <option value="recent">Recent</option><option value="trash">🗑 Trash</option>
       </select>
       <select id="folderFilter" aria-label="Folder filter"><option value="">All folders</option></select>
-      <input type="text" id="folderInput" placeholder="Folder for current doc" maxlength="40">
-      <input type="text" id="tagInput" placeholder="Tags, comma separated" maxlength="120">
+      <input type="text" id="folderInput" aria-label="Folder for current document" placeholder="Folder for current doc" maxlength="40">
+      <input type="text" id="tagInput" aria-label="Tags, comma separated" placeholder="Tags, comma separated" maxlength="120">
     </div>
     <div style="display:flex;gap:8px;margin-top:8px">
       <button class="btn small" id="applyOrgBtn" style="flex:1">Save folder / tags</button>
@@ -398,9 +464,9 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     <h3>Local storage</h3>
     <div class="storage-meter" aria-hidden="true"><i id="storageBar" style="width:0%"></i></div>
     <p class="hint" id="storageText">Calculating…</p>
-    <div class="demo-note"><b>Stored only in this browser.</b> Clearing site data deletes these documents. Export a full backup regularly; restore brings back documents, comments, shares and snapshots.</div>
+    <div class="demo-note"><b>Stored only in this browser.</b> Clearing site data deletes these documents. Export a backup regularly — it contains only documents <b>you own</b> as the acting user, with their comments, shares and snapshots; restore replaces this browser's documents.</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn small primary" id="backupExportBtn" style="flex:1">⬇ Full backup</button>
+      <button class="btn small primary" id="backupExportBtn" style="flex:1">⬇ Backup (my docs)</button>
       <button class="btn small" id="backupRestoreBtn" style="flex:1">⬆ Restore backup</button>
       <input type="file" id="backupFileInput" accept=".json,application/json" hidden>
     </div>
@@ -411,6 +477,9 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     <div class="settings-grid">
       <label>Spellcheck <input type="checkbox" id="spellcheckToggle" checked></label>
       <label>Theme <button class="btn small" id="settingsThemeBtn" type="button">Dark / light</button></label>
+      <label>Focus mode <button class="btn small" id="settingsFocusBtn" type="button">On / off</button></label>
+      <label>Reading mode <button class="btn small" id="settingsReadingBtn" type="button">On / off</button></label>
+      <label>Interface <button class="btn small" id="settingsLangBtn" type="button">English / اردو</button></label>
       <p class="hint">Installable manifest is included. A service worker cannot be registered from this single file, so offline opening is <b>not</b> claimed; editing already-open documents works without a server and autosaves locally.</p>
     </div>
     <div class="trust" aria-label="Privacy and security">
@@ -419,11 +488,11 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
         <li><b>Local-first</b> — documents stay in this browser</li>
         <li><b>Sanitised imports</b> — scripts &amp; handlers stripped</li>
         <li><b>Role-based access</b> — owner, editor, commenter, viewer</li>
-        <li><b>Zero trackers</b> — no external requests at all</li>
+        <li><b>Zero trackers</b> — no external scripts/styles; only user-initiated WebRTC STUN discovery, voice recognition (browser service) or an image URL you insert can touch the network</li>
       </ul>
     </div>
     <h3>Shortcuts</h3>
-    <p class="hint"><span class="kbd">Ctrl</span>+<span class="kbd">S</span> save snapshot · <span class="kbd">Ctrl</span>+<span class="kbd">K</span> search · <span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">N</span> new doc · <span class="kbd">Ctrl</span>+<span class="kbd">B/I/U</span> formatting</p>
+    <p class="hint"><span class="kbd">Ctrl</span>+<span class="kbd">S</span> save snapshot · <span class="kbd">Ctrl</span>+<span class="kbd">K</span> search · <span class="kbd">Alt</span>+<span class="kbd">N</span> new doc · <span class="kbd">Ctrl</span>+<span class="kbd">B/I/U</span> formatting · <span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">X</span> strikethrough · <span class="kbd">Esc</span> close panels</p>
   </aside>
 
   <main class="main">
@@ -458,7 +527,7 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
         <option value="h6">Heading 6</option><option value="blockquote">Quote</option>
       </select>
       <select id="fontSel" aria-label="Font family" title="Font family">
-        <option value="">Font</option><option value="Georgia, serif">Georgia</option>
+        <option value="">Font (default)</option><option value="Georgia, serif">Georgia</option>
         <option value="'Times New Roman', serif">Times</option><option value="Arial, sans-serif">Arial</option>
         <option value="Verdana, sans-serif">Verdana</option><option value="Tahoma, sans-serif">Tahoma</option>
         <option value="'Segoe UI', sans-serif">Segoe UI</option><option value="'Courier New', monospace">Courier</option>
@@ -477,14 +546,14 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
         <option value="pt:36">36 pt</option><option value="pt:48">48 pt</option>
       </select>
       <select id="lineSel" aria-label="Line spacing" title="Line spacing">
-        <option value="">Spacing</option><option value="1">1.0</option>
+        <option value="">Spacing (default)</option><option value="1">1.0</option>
         <option value="1.15">1.15</option><option value="1.5">1.5</option>
         <option value="2">2.0</option>
       </select></span><span class="sep"></span><span class="tgroup" role="group" aria-label="Formatting">
       <button class="tbtn" data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button>
       <button class="tbtn" data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button>
       <button class="tbtn" data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
-      <button class="tbtn" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button><span class="sep"></span>
+      <button class="tbtn" data-cmd="strikeThrough" title="Strikethrough (Ctrl+Shift+X)"><s>S</s></button><span class="sep"></span>
       <label class="small">Text <input type="color" id="foreColor" value="#131110"></label><button class="tbtn applycolor" id="applyFore" title="Apply text colour (works even if unchanged)">Apply</button>
       <label class="small">Highlight <input type="color" id="hiliteColor" value="#fff3a3"></label><button class="tbtn applycolor" id="applyHilite" title="Apply highlight (works even if unchanged)">Apply</button><span class="sep"></span>
       <button class="tbtn" data-cmd="insertUnorderedList" title="Bulleted list">•≡</button>
@@ -500,34 +569,34 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
       <button class="tbtn" id="insertImageBtn" title="Insert image (upload or URL)">🖼 Image</button>
       <button class="tbtn" id="insertCodeBtn" title="Insert code block">⌘ Code</button>
       <button class="tbtn" id="insertHrBtn" title="Insert horizontal rule">― Rule</button>
-      <input type="file" id="imageInput" accept="image/*" hidden><span class="sep"></span>
+      <input type="file" id="imageInput" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml,.png,.jpg,.jpeg,.gif,.webp,.svg" hidden><span class="sep"></span>
       <button class="tbtn" data-cmd="removeFormat" title="Clear formatting" aria-label="Clear formatting">⌫</button></span><span class="sep"></span><span class="tgroup" role="group" aria-label="Voice and suggestions">
       <select id="voiceLang" aria-label="Voice typing language" title="Voice typing language">
         <option value="en-US">Voice: English</option><option value="ur-PK">Voice: اردو</option>
       </select>
-      <button class="tbtn" id="voiceBtn" title="Voice typing (browser speech recognition; support varies)">🎙 Voice</button>
-      <button class="tbtn" id="suggestModeBtn" title="Suggesting mode: propose changes instead of editing directly">✎ Suggest</button></span>
+      <button class="tbtn" id="voiceBtn" aria-pressed="false" title="Voice typing (browser speech recognition; support varies — some browsers send audio to their speech service)">🎙 Voice</button>
+      <button class="tbtn" id="suggestModeBtn" aria-pressed="false" title="Suggesting mode: propose changes instead of editing directly">✎ Suggest</button></span>
     </div>
     <div class="findbar" id="findBar" role="search" aria-label="Find and replace">
-      <input type="text" id="findText" placeholder="Find…"><input type="text" id="replaceText" placeholder="Replace with…">
+      <input type="text" id="findText" aria-label="Find text" placeholder="Find…"><input type="text" id="replaceText" aria-label="Replace with" placeholder="Replace with…">
       <label class="small"><input type="checkbox" id="findCase"> Match case</label>
       <span class="small" id="findCount"></span>
       <button class="btn small" id="replaceAllBtn">Replace all</button>
       <button class="btn small" id="findCloseBtn">Close</button>
     </div>
-    <div class="conflict-banner" id="conflictBanner" role="alert"></div><div class="paper"><div id="editor" contenteditable="true" spellcheck="true" aria-label="Document editor"></div></div>
+    <div class="conflict-banner" id="conflictBanner" role="alert"></div><div class="paper"><div id="editor" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Document editor"></div></div>
   </main>
 
-  <aside class="panel">
-    <div class="tabs">
-      <button class="tab active" data-tab="share">Share</button>
-      <button class="tab" data-tab="comments">Comments</button>
-      <button class="tab" data-tab="history">History</button>
-      <button class="tab" data-tab="ai">AI assist</button>
-      <button class="tab" data-tab="suggest">Suggest</button>
-      <button class="tab" data-tab="outline">Outline</button>
+  <aside class="panel" id="sidePanel" aria-label="Sharing, comments and history">
+    <div class="tabs" role="tablist" aria-label="Document panels">
+      <button class="tab active" data-tab="share" role="tab" aria-selected="true" aria-controls="tab-share">Share</button>
+      <button class="tab" data-tab="comments" role="tab" aria-selected="false" aria-controls="tab-comments">Comments</button>
+      <button class="tab" data-tab="history" role="tab" aria-selected="false" aria-controls="tab-history">History</button>
+      <button class="tab" data-tab="ai" role="tab" aria-selected="false" aria-controls="tab-ai">AI assist</button>
+      <button class="tab" data-tab="suggest" role="tab" aria-selected="false" aria-controls="tab-suggest">Suggest</button>
+      <button class="tab" data-tab="outline" role="tab" aria-selected="false" aria-controls="tab-outline">Outline</button>
     </div>
-    <section id="tab-share">
+    <section id="tab-share" role="tabpanel" aria-label="share">
       <h4>Who can access this document?</h4>
       <div class="card" role="radiogroup" aria-label="Access mode">
         <label style="display:block;padding:7px 0"><input type="radio" name="accessMode" value="private"> <b>🔒 Private</b>
@@ -539,8 +608,8 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
         <p class="hint" id="accessModeNote"></p>
       </div>
       <h4>Selected people (name / email)</h4>
-      <div class="sharegrid"><input type="text" id="personName" placeholder="Name" maxlength="80">
-        <input type="email" id="personEmail" placeholder="email@example.com" maxlength="120"></div>
+      <div class="sharegrid"><input type="text" id="personName" aria-label="Person name" placeholder="Name" maxlength="80">
+        <input type="email" id="personEmail" aria-label="Person email" placeholder="email@example.com" maxlength="120"></div>
       <div class="sharegrid">
         <select id="personRole" aria-label="Person role">
           <option value="viewer">Viewer</option><option value="commenter">Commenter</option>
@@ -585,12 +654,12 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
       <p class="hint" id="rtcStatus">Not connected.</p>
       <h4>Activity</h4><div id="activityList"></div>
     </section>
-    <section id="tab-comments" hidden>
+    <section id="tab-comments" role="tabpanel" aria-label="comments" hidden>
       <h4>Comments</h4><div id="commentList"></div>
-      <p class="hint">Select text in the document first to anchor your comment to that quote.</p><div class="quotebox" id="commentQuote" hidden></div><textarea id="commentText" placeholder="Add a comment…" maxlength="2000"></textarea><div class="comment-counter" id="commentCounter">0 / 2000</div><p class="hint" id="commentPermNote"></p>
+      <p class="hint">Select text in the document first to anchor your comment to that quote.</p><div class="quotebox" id="commentQuote" hidden></div><textarea id="commentText" aria-label="Add a comment" placeholder="Add a comment…"></textarea><div class="comment-counter" id="commentCounter">0 / 2000</div><p class="hint" id="commentPermNote"></p>
       <button class="btn primary" id="commentBtn" style="width:100%;margin-top:8px">Comment</button>
     </section>
-    <section id="tab-ai" hidden>
+    <section id="tab-ai" role="tabpanel" aria-label="ai" hidden>
       <h4>On-device AI writing assist</h4>
       <p class="hint">Runs <b>locally in this browser</b> — no external AI API, no API key, nothing leaves your device. It works on your selected text, or the whole document if nothing is selected. Always review the result before using it.</p>
       <div class="aigrid">
@@ -609,26 +678,26 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
       </div>
       <div class="demo-note">Honest note: this is a small on-device writing assistant (extractive summary + rule-based rewriting), not a cloud LLM. It is labelled as such so reviewers are never misled.</div>
     </section>
-    <section id="tab-suggest" hidden>
+    <section id="tab-suggest" role="tabpanel" aria-label="suggest" hidden>
       <h4>Suggestions</h4>
       <p class="hint">Select text in the document, write the proposed replacement, and add a suggestion. The owner or an editor can accept or reject it. Commenters can suggest; viewers cannot.</p>
       <div class="quotebox" id="suggestOriginal" hidden></div>
-      <textarea id="suggestText" placeholder="Proposed replacement…" maxlength="2000"></textarea>
+      <textarea id="suggestText" aria-label="Proposed replacement" placeholder="Proposed replacement…"></textarea>
       <div class="comment-counter" id="suggestCounter">0 / 2000</div>
       <button class="btn primary" id="addSuggestBtn" style="width:100%;margin-top:8px">Add suggestion</button>
       <div id="suggestionList" style="margin-top:12px"></div>
     </section>
-    <section id="tab-outline" hidden>
+    <section id="tab-outline" role="tabpanel" aria-label="outline" hidden>
       <h4>Table of contents</h4>
       <p class="hint">Built automatically from headings in this document.</p>
       <div id="tocList"></div>
       <h4>Document intelligence</h4>
       <div id="insightList"></div>
     </section>
-    <section id="tab-history" hidden>
+    <section id="tab-history" role="tabpanel" aria-label="history" hidden>
       <h4>Version history</h4>
       <p class="hint">Snapshots are taken <b>automatically</b> as you write (every ~25 edits or 2 minutes of changes) and manually with <b>Save snapshot</b> (Ctrl+S). Restoring first snapshots the current state, so nothing is lost.</p>
-      <div class="sharegrid"><input type="text" id="versionName" placeholder="Name this version (optional)" maxlength="60">
+      <div class="sharegrid"><input type="text" id="versionName" aria-label="Version name" placeholder="Name this version (optional)" maxlength="60">
       <button class="btn small primary" id="namedVersionBtn">Save named</button></div>
       <h4>Compare versions</h4>
       <div class="sharegrid"><select id="diffA" aria-label="Older version"></select><select id="diffB" aria-label="Newer version"></select></div>
@@ -644,14 +713,14 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     <span class="hidem">Sanitised imports</span><span class="dotsep hidem"></span>
     <span class="hidem">Owner / editor / commenter / viewer roles</span><span class="dotsep hidem"></span><span id="storageStatus"></span>
     <span class="spacer"></span>
-    <span class="hidem">Zero external dependencies</span><span class="dotsep hidem"></span>
+    <span class="hidem">No external scripts/styles (STUN / voice service / inserted image URLs only)</span><span class="dotsep hidem"></span>
     <span>Design system · CV Gold</span>
   </footer>
   <nav class="mobile-nav" aria-label="Mobile navigation">
-    <button id="mobileDocsBtn">☰ Documents</button>
-    <button id="mobileShareBtn">Share</button>
-    <button id="mobileCommentsBtn">Comments</button>
-    <button id="mobilePanelBtn">Panels</button>
+    <button id="mobileDocsBtn" aria-expanded="false" aria-controls="sidebar">☰ Documents</button>
+    <button id="mobileShareBtn" aria-expanded="false" aria-controls="sidePanel">Share</button>
+    <button id="mobileCommentsBtn" aria-expanded="false" aria-controls="sidePanel">Comments</button>
+    <button id="mobilePanelBtn" aria-expanded="false" aria-controls="sidePanel">Panels</button>
   </nav>
 </div>
 <button class="drawer-backdrop" id="drawerBackdrop" aria-label="Close panels"></button>
@@ -663,6 +732,7 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   var MAX_UPLOAD_BYTES = 1024 * 1024;
   var ALLOWED_EXT = ["txt", "md", "markdown", "html", "htm", "docx"];
 
+  function safeId(v) { return typeof v === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(v); }
   function escapeHtml(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -680,7 +750,7 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
        and <br> separate words. */
     var t = String(html || "")
       .replace(/<br\s*\/?>/gi, " ")
-      .replace(/<\/(p|div|h[1-6]|li|ul|ol|blockquote|tr|table|section|article)>/gi, " ")
+      .replace(/<\/?(p|div|h[1-6]|li|ul|ol|blockquote|tr|table|section|article|pre)>/gi, " ")
       .replace(/<\/(td|th)>/gi, " ")
       .replace(/<[^>]*>/g, "");
     return decodeEntities(t).replace(/[\u200b-\u200d\ufeff]/g, "").replace(/\s+/g, " ").trim();
@@ -732,16 +802,23 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
       if (options.folder && String(d.folder || "") !== options.folder) return false;
       if (options.tag && (d.tags || []).indexOf(options.tag) === -1) return false;
       if (!q) return true;
-      var hay = [d.title, stripTags(d.html), d.folder || "", (d.tags || []).join(" ")].join(" ").toLowerCase();
-      return q.split(/\s+/).every(function (term) { return hay.indexOf(term) !== -1; });
+      var hay = [d.title, stripTags(d.html), d.folder || "", (d.tags || []).join(" "),
+        (d.tags || []).map(function (t) { return "#" + t; }).join(" ")].join(" ").toLowerCase();
+      return q.split(/\s+/).every(function (term) {
+        return hay.indexOf(term) !== -1 || hay.indexOf(term.replace(/^#/, "")) !== -1; });
     });
   }
+  function canDuplicate(doc, userId) { var r = roleOf(doc, userId); return r === "owner" || r === "editor"; }
   function duplicateDoc(doc, newId, now, actorId) {
     if (!doc) return null;
+    if (actorId && !canDuplicate(doc, actorId)) return null;
     var copy = JSON.parse(JSON.stringify(doc));
     copy.id = newId; copy.title = (doc.title + " (copy)").slice(0, 120);
     copy.ownerId = actorId || doc.ownerId; copy.shares = {};
-    copy.created = now; copy.updated = now; copy.trashed = false;
+    copy.created = now; copy.updated = now; copy.trashed = false; copy.lastOpened = now;
+    /* A copy starts private: no inherited access, comments or stars. */
+    copy.accessMode = "private"; copy.allowedPeople = []; copy.linkRole = "viewer";
+    copy.comments = []; copy.starredBy = {};
     copy.versions = []; copy.suggestions = [];
     copy.activity = [{ ts: now, text: "Duplicated from “" + doc.title + "”", type: "duplicate" }];
     return copy;
@@ -753,6 +830,10 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   }
   function sortByRecent(docs) {
     return (docs || []).slice().sort(function (a, b) { return b.updated - a.updated; });
+  }
+  function sortByOpened(docs) {
+    return (docs || []).slice().sort(function (a, b) {
+      return (b.lastOpened || b.updated || 0) - (a.lastOpened || a.updated || 0); });
   }
   function validateTitle(title) {
     var t = String(title || "").trim();
@@ -772,7 +853,20 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   }
   function inlineMd(s) {
     var codes = [];
-    var t = String(s || "").replace(/`([^`]+)`/g, function (m, c) {
+    /* Raw inline HTML from our own Markdown export (colour/font spans,
+       aligned paragraphs) is kept, but only through the allowlist
+       sanitizer, so re-import never shows literal <span> text. */
+    var t = String(s || "").replace(/<(span|p)\b[^>]*>[\s\S]*?<\/\1>/gi, function (m) {
+      var clean = sanitizeHtml(m);
+      /* Recurse into the span body so **bold** inside still converts. */
+      clean = clean.replace(/^(<[^>]+>)([\s\S]*)(<\/[^>]+>)$/, function (x, a, body, z) {
+        return a + inlineMd(body) + z; });
+      codes.push(clean); return "\u0001" + (codes.length - 1) + "\u0002";
+    });
+    t = t.replace(/\\([\\`*_{}\[\]()#+\-.!|>~])/g, function (m, c) {
+      codes.push(escapeHtml(c)); return "\u0001" + (codes.length - 1) + "\u0002";
+    });
+    t = t.replace(/`([^`]+)`/g, function (m, c) {
       codes.push("<code>" + escapeHtml(c) + "</code>"); return "\u0001" + (codes.length - 1) + "\u0002";
     });
     t = escapeHtml(t)
@@ -789,7 +883,8 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     var out = [], i = 0;
     function isTableSep(line) { return /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(line) && line.indexOf("-") !== -1; }
     function cells(line) {
-      return line.trim().replace(/^\||\|$/g, "").split("|").map(function (c) { return c.trim(); });
+      return line.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/)
+        .map(function (c) { return c.trim().replace(/\\\|/g, "|"); });
     }
     while (i < lines.length) {
       var line = lines[i], m;
@@ -961,7 +1056,7 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     return m ? m[1].trim() : "";
   }
   function escMdText(t) {
-    return String(t).replace(/\\/g, "\\\\").replace(/([*_`])/g, "\\$1");
+    return String(t).replace(/\\/g, "\\\\").replace(/([*_`[\]|~<])/g, "\\$1");
   }
   function inlineNodeMd(node) {
     if (node.tag === "#text") return escMdText(node.text);
@@ -1016,7 +1111,9 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
       } else if (t === "p" || t === "div" || t === "section" || t === "article") {
         var txt = (ch.children || []).map(inlineNodeMd).join("").trim();
         if (!txt) return;
-        txt = txt.replace(/^([#\-+>])/, "\\$1"); /* a paragraph/bullet can never become a heading */
+        txt = txt.replace(/^([#\-+>])/, "\\$1") /* a paragraph can never become a heading/list/quote */
+                 .replace(/^(\d+)([.)])\s/, "$1\\$2 ")
+                 .replace(/^(~{2,})/, "\\$1");
         out.push(align && align !== "left" ? '<p align="' + align + '">' + txt + "</p>" : txt);
       } else if (t === "blockquote") {
         var q = blockMd(ch, depth).join("\n\n") || inlineNodeMd(ch).trim();
@@ -1029,7 +1126,8 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
           var marker = t === "ol" ? n + ". " : "- ";
           var nested = (li.children || []).filter(function (c) { return c.tag === "ul" || c.tag === "ol"; });
           var own = { tag: "li", attrs: {}, children: (li.children || []).filter(function (c) { return c.tag !== "ul" && c.tag !== "ol"; }) };
-          var txt = inlineNodeMd(own).trim().replace(/^([#\-+>])/, "\\$1");
+          var txt = inlineNodeMd(own).trim().replace(/^([#\-+>])/, "\\$1")
+            .replace(/^(\d+)([.)])\s/, "$1\\$2 ");
           items.push(new Array(depth * 2 + 1).join(" ") + marker + txt);
           nested.forEach(function (nl) {
             items.push(blockMd({ children: [nl] }, depth + 1).join("\n"));
@@ -1084,16 +1182,38 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     delete doc.shares[targetId];
     return { ok: true };
   }
+  function isProtectedVersion(v) {
+    return !!v && !/^(Auto snapshot|Manual snapshot|Before restore|Recovered conflict copy)/.test(v.label || "");
+  }
+  var VERSION_BYTE_BUDGET = 900000; /* ~0.9 MB of snapshot HTML per doc */
+  function versionsBytes(doc) {
+    return (doc.versions || []).reduce(function (a, v) {
+      return a + String((v && v.html) || "").length + String((v && v.title) || "").length; }, 0);
+  }
+  function pruneVersions(doc, cap) {
+    cap = cap || 30; doc.versions = doc.versions || [];
+    while (doc.versions.length > cap || versionsBytes(doc) > VERSION_BYTE_BUDGET) {
+      if (doc.versions.length <= 1) break; /* newest always survives */
+      var drop = -1;
+      for (var i = doc.versions.length - 1; i >= 0; i--)
+        if (!isProtectedVersion(doc.versions[i])) { drop = i; break; }
+      if (drop === -1) drop = doc.versions.length - 1; /* all named: oldest named goes last */
+      doc.versions.splice(drop, 1);
+    }
+    return doc.versions;
+  }
   function snapshot(doc, now, label) {
     doc.versions = doc.versions || [];
     doc.versions.unshift({ ts: now, title: doc.title, html: doc.html, label: label || "Manual snapshot", authorId: doc._snapshotAuthor || null });
-    if (doc.versions.length > 30) doc.versions.length = 30;
+    pruneVersions(doc, 30); /* named versions are protected from the cap */
     return doc.versions[0];
   }
   function restoreVersion(doc, index, now) {
     if (!doc.versions || !doc.versions[index]) return { ok: false, error: "Version not found." };
+    /* Capture BEFORE snapshotting: at the 30 cap the pre-restore snapshot
+       would otherwise prune the oldest version — the restore target. */
+    var v = { title: doc.versions[index].title, html: doc.versions[index].html };
     snapshot(doc, now, "Before restore — " + new Date(now).toLocaleString()); /* labelled, never lose current state */
-    var v = doc.versions[index + 1];
     doc.title = v.title; doc.html = v.html; doc.updated = now;
     return { ok: true };
   }
@@ -1115,11 +1235,17 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     if (!find) return { html: html, count: 0 };
     var esc = String(find).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     var re = new RegExp(esc, matchCase ? "g" : "gi");
+    var replacement = decodeEntities(String(replace == null ? "" : replace));
     var count = 0;
     var parts = String(html || "").split(/(<[^>]+>)/g);
     var out = parts.map(function (part) {
       if (!part || part[0] === "<") return part;
-      return part.replace(re, function () { count++; return replace; });
+      /* Decode entities first so "A & B" / "&" actually match the visible
+         text, then re-escape: entities can never be corrupted into
+         "andamp;" and replacement markup stays inert text. */
+      var visible = decodeEntities(part);
+      var done = visible.replace(re, function () { count++; return replacement; });
+      return escapeHtml(done);
     }).join("");
     return { html: out, count: count };
   }
@@ -1152,12 +1278,18 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
       folder: String(doc.folder || "").slice(0, 40),
       tags: (doc.tags || []).slice(0, 12).map(function (t) { return String(t).slice(0, 40); }),
       comments: (doc.comments || []).slice(0, 50).map(function (c) {
-        return { authorName: String(c.authorName || c.authorId || "Commenter").slice(0, 80),
+        return { authorId: safeId(c.authorId) ? c.authorId : "",
+          authorName: String(c.authorName || c.authorId || "Commenter").slice(0, 80),
           text: String(c.text || "").slice(0, COMMENT_MAX), quote: String(c.quote || "").slice(0, 240),
-          ts: c.ts || Date.now(), resolved: !!c.resolved };
+          ts: c.ts || Date.now(), resolved: !!c.resolved,
+          replies: (c.replies || []).slice(0, 50).map(function (r) {
+            return { authorId: safeId(r.authorId) ? r.authorId : "",
+              authorName: String(r.authorName || r.authorId || "Commenter").slice(0, 80),
+              text: String(r.text || "").slice(0, COMMENT_MAX), ts: r.ts || Date.now() }; }) };
       }),
       suggestions: (doc.suggestions || []).slice(0, 50).map(function (x) {
-        return { authorName: String(x.authorName || x.authorId || "Suggester").slice(0, 80),
+        return { authorId: safeId(x.authorId) ? x.authorId : "",
+          authorName: String(x.authorName || x.authorId || "Suggester").slice(0, 80),
           original: String(x.original || "").slice(0, 1000), proposed: String(x.proposed || "").slice(0, 2000),
           ts: x.ts || Date.now(), status: ["pending", "accepted", "rejected"].indexOf(x.status) !== -1 ? x.status : "pending" };
       })
@@ -1182,12 +1314,19 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
       data.folder = String(data.folder || "").slice(0, 40);
       data.tags = Array.isArray(data.tags) ? data.tags.slice(0, 12).map(function (t) { return String(t).slice(0, 40); }) : [];
       data.comments = Array.isArray(data.comments) ? data.comments.slice(0, 50).map(function (c) {
-        return { authorName: String((c && c.authorName) || "Commenter").slice(0, 80),
+        return { authorId: safeId(c && c.authorId) ? c.authorId : "",
+          authorName: String((c && c.authorName) || "Commenter").slice(0, 80),
           text: String((c && c.text) || "").slice(0, COMMENT_MAX), quote: String((c && c.quote) || "").slice(0, 240),
-          ts: (c && c.ts) || Date.now(), resolved: !!(c && c.resolved) };
+          ts: (c && c.ts) || Date.now(), resolved: !!(c && c.resolved),
+          replies: (c && Array.isArray(c.replies) ? c.replies : []).slice(0, 50).map(function (r) {
+            return { authorId: safeId(r && r.authorId) ? r.authorId : "",
+              authorName: String((r && r.authorName) || "Commenter").slice(0, 80),
+              text: String((r && r.text) || "").slice(0, COMMENT_MAX), ts: (r && r.ts) || Date.now() }; })
+            .filter(function (r) { return r.text; }) };
       }).filter(function (c) { return c.text; }) : [];
       data.suggestions = Array.isArray(data.suggestions) ? data.suggestions.slice(0, 50).map(function (x) {
-        return { authorName: String((x && x.authorName) || "Suggester").slice(0, 80),
+        return { authorId: safeId(x && x.authorId) ? x.authorId : "",
+          authorName: String((x && x.authorName) || "Suggester").slice(0, 80),
           original: String((x && x.original) || "").slice(0, 1000), proposed: String((x && x.proposed) || "").slice(0, 2000),
           ts: (x && x.ts) || Date.now(), status: ["pending", "accepted", "rejected"].indexOf(x && x.status) !== -1 ? x.status : "pending" };
       }).filter(function (x) { return x.original && x.proposed; }) : [];
@@ -1195,8 +1334,9 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     } catch (e) { return { ok: false, error: "This share link could not be read." }; }
   }
   function sentencesOf(text) {
+    /* English .!? plus Urdu/Arabic ۔ ؟ and CJK 。 sentence enders. */
     return String(text || "").replace(/\s+/g, " ").trim()
-      .split(/(?<=[.!?])\s+/).map(function (x) { return x.trim(); }).filter(Boolean);
+      .split(/(?<=[.!?\u06D4\u061F\u3002])\s+/).map(function (x) { return x.trim(); }).filter(Boolean);
   }
   function aiAssist(text, mode) {
     var clean = String(text || "").replace(/\s+/g, " ").trim();
@@ -1205,11 +1345,11 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     if (mode === "summarize") {
       if (sents.length <= 3) return clean;
       var freq = {};
-      clean.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).forEach(function (w) {
+      clean.toLowerCase().replace(/[^a-z0-9\u0600-\u06FF\s]/g, " ").split(/\s+/).forEach(function (w) {
         if (w.length > 3) freq[w] = (freq[w] || 0) + 1;
       });
       var scored = sents.map(function (sent, i) {
-        var score = sent.toLowerCase().split(/\s+/).reduce(function (a, w) { return a + (freq[w.replace(/[^a-z0-9]/g, "")] || 0); }, 0);
+        var score = sent.toLowerCase().split(/\s+/).reduce(function (a, w) { return a + (freq[w.replace(/[^a-z0-9\u0600-\u06FF]/g, "")] || 0); }, 0);
         return { sent: sent, i: i, score: score / Math.max(1, sent.split(/\s+/).length) + (i === 0 ? 2 : 0) };
       }).sort(function (a, b) { return b.score - a.score; }).slice(0, 3)
         .sort(function (a, b) { return a.i - b.i; });
@@ -1220,8 +1360,9 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
         var t = sent.replace(/\b(very|really|just|actually|basically|in order to)\b/gi, function (m) {
           return m.toLowerCase() === "in order to" ? "to" : "";
         }).replace(/\s+/g, " ").replace(/\s+([,.!?])/g, "$1").trim();
-        t = t.charAt(0).toUpperCase() + t.slice(1);
-        if (!/[.!?]$/.test(t)) t += ".";
+        if (/^[a-z]/.test(t)) t = t.charAt(0).toUpperCase() + t.slice(1);
+        if (!/[.!?\u06D4\u061F\u3002]$/.test(t))
+          t += /[\u0600-\u06FF]/.test(t) ? "\u06D4" : ".";
         return t;
       }).join(" ");
     }
@@ -1282,16 +1423,23 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     var score = 206.835 - 1.015 * (words.length / sentences) - 84.6 * (syllables / words.length);
     score = Math.round(Math.max(0, Math.min(100, score)));
     var label = score >= 80 ? "Very easy" : score >= 65 ? "Easy" : score >= 50 ? "Fairly difficult" : score >= 35 ? "Difficult" : "Very difficult";
-    return { words: words.length, sentences: sentences, score: score, label: label,
+    var urduChars = (text.match(/[\u0600-\u06FF]/g) || []).length;
+    var note = urduChars > text.length * 0.2
+      ? "Flesch is an English estimate — not valid for Urdu text." : "";
+    return { words: words.length, sentences: sentences, score: score, label: label, note: note,
       speakingMin: Math.max(1, Math.ceil(words.length / 130)) };
   }
   function extractToc(html) {
     var root = parseHtml(sanitizeHtml(html)), out = [];
+    var headingIndex = 0;
     (function walk(node) {
       (node.children || []).forEach(function (ch) {
         if (/^h[1-6]$/.test(ch.tag)) {
           var text = stripTags(inlineNodeMd(ch)).trim();
-          if (text) out.push({ level: +ch.tag[1], text: text });
+          /* index counts EVERY heading, incl. empty ones, so the UI
+             scroll target never shifts. */
+          if (text) out.push({ level: +ch.tag[1], text: text, index: headingIndex });
+          headingIndex++;
         }
         walk(ch);
       });
@@ -1299,14 +1447,35 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     return out;
   }
   function diffTexts(beforeHtml, afterHtml) {
+    function ownText(node) {
+      var parts = [];
+      (node.children || []).forEach(function (c) {
+        if (c.tag === "ul" || c.tag === "ol" || c.tag === "table") return;
+        parts.push(c.tag === "#text" ? c.text : ownText(c));
+      });
+      return parts.join(" ").replace(/\s+/g, " ").trim();
+    }
     function lines(h) {
       var root = parseHtml(sanitizeHtml(h)), out = [];
       (function walk(node) {
         (node.children || []).forEach(function (ch) {
-          if (/^(p|div|h[1-6]|li|blockquote|tr)$/.test(ch.tag)) {
-            var text = stripTags(inlineNodeMd(ch)).trim();
-            if (text) out.push(text);
-          } else walk(ch);
+          if (ch.tag === "pre") { var t = stripTags(inlineNodeMd(ch)).trim(); if (t) out.push(t); }
+          else if (ch.tag === "tr") {
+            var cells = (ch.children || []).filter(function (c) { return c.tag === "td" || c.tag === "th"; })
+              .map(function (c) { return ownText(c); });
+            if (cells.join("").trim()) out.push(cells.join(" | "));
+          }
+          else if (/^(h[1-6]|li)$/.test(ch.tag)) {
+            var t2 = ownText(ch); if (t2) out.push(t2);
+            (ch.children || []).forEach(function (c) { if (c.tag === "ul" || c.tag === "ol") walk({ children: [c] }); });
+          }
+          else if (/^(p|div)$/.test(ch.tag)) {
+            var hasBlock = (ch.children || []).some(function (c) {
+              return /^(p|div|h[1-6]|ul|ol|blockquote|table|pre)$/.test(c.tag); });
+            if (hasBlock) walk(ch);
+            else { var t3 = ownText(ch); if (t3) out.push(t3); }
+          }
+          else walk(ch);
         });
       })(root);
       if (!out.length) { var t = stripTags(h); if (t) out.push(t); }
@@ -1320,17 +1489,22 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     after.forEach(function (l) { seen[l] = (seen[l] || 0) + 1; if (seen[l] > (bSet[l] || 0)) added.push(l); });
     seen = {};
     before.forEach(function (l) { seen[l] = (seen[l] || 0) + 1; if (seen[l] > (aSet[l] || 0)) removed.push(l); });
-    return { added: added, removed: removed, unchanged: after.length - added.length };
+    var reordered = !added.length && !removed.length &&
+      before.join("\n") !== after.join("\n");
+    return { added: added, removed: removed, unchanged: after.length - added.length,
+      reordered: reordered };
   }
   function replaceFirstText(html, find, replace) {
     if (!find) return { html: html, count: 0 };
     var done = false, parts = String(html || "").split(/(<[^>]+>)/g);
     var out = parts.map(function (part) {
       if (done || !part || part[0] === "<") return part;
-      var i = part.indexOf(find);
+      var visible = decodeEntities(part);
+      var i = visible.indexOf(find);
       if (i === -1) return part;
       done = true;
-      return part.slice(0, i) + escapeHtml(replace) + part.slice(i + find.length);
+      return escapeHtml(visible.slice(0, i) + String(replace == null ? "" : replace) +
+        visible.slice(i + find.length));
     }).join("");
     return { html: out, count: done ? 1 : 0 };
   }
@@ -1366,26 +1540,93 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     var quota = quotaBytes || 5 * 1024 * 1024;
     return { bytes: bytes, quotaBytes: quota, percent: Math.min(100, bytes / quota * 100) };
   }
-  function cleanSyncDoc(d) {
-    if (!d || typeof d.id !== "string" || typeof d.title !== "string" || typeof d.html !== "string") return null;
-    var copy = JSON.parse(JSON.stringify(d));
-    copy.title = copy.title.slice(0, 120) || "Untitled document";
-    copy.html = sanitizeHtml(copy.html);
-    copy.shares = copy.shares && typeof copy.shares === "object" ? copy.shares : {};
-    Object.keys(copy.shares).forEach(function (id) {
-      if (["viewer", "commenter", "editor"].indexOf(copy.shares[id]) === -1) delete copy.shares[id];
+  function cleanTombstones(list) {
+    var byId = {};
+    (Array.isArray(list) ? list : []).forEach(function (t) {
+      if (!t || !safeId(t.id)) return;
+      var at = +t.deletedAt || 0;
+      if (!byId[t.id] || at > byId[t.id]) byId[t.id] = at;
     });
-    copy.comments = Array.isArray(copy.comments) ? copy.comments : [];
-    copy.versions = Array.isArray(copy.versions) ? copy.versions.slice(0, 30) : [];
-    copy.suggestions = Array.isArray(copy.suggestions) ? copy.suggestions : [];
-    copy.activity = Array.isArray(copy.activity) ? copy.activity.slice(0, 80) : [];
-    copy.tags = Array.isArray(copy.tags) ? copy.tags.slice(0, 12) : [];
-    copy.updated = +copy.updated || 0; copy.created = +copy.created || copy.updated;
-    return copy;
+    return Object.keys(byId).map(function (id) { return { id: id, deletedAt: byId[id] }; });
   }
-  function buildSyncBundle(docs, users, now) {
+  function cleanSyncDoc(d) {
+    /* Whitelist rebuild: sync/backup metadata (ids, owner, status, share
+       keys) is validated, never trusted — a crafted sync file cannot
+       smuggle markup into attributes or fake roles/statuses. */
+    if (!d || !safeId(d.id) || !safeId(d.ownerId) ||
+        typeof d.title !== "string" || typeof d.html !== "string") return null;
+    var shares = {};
+    if (d.shares && typeof d.shares === "object")
+      Object.keys(d.shares).forEach(function (id) {
+        if (safeId(id) && id !== d.ownerId &&
+            ["viewer", "commenter", "editor"].indexOf(d.shares[id]) !== -1)
+          shares[id] = d.shares[id];
+      });
+    var starredBy = {};
+    if (d.starredBy && typeof d.starredBy === "object")
+      Object.keys(d.starredBy).forEach(function (id) { if (safeId(id) && d.starredBy[id]) starredBy[id] = true; });
+    function cleanComment(c) {
+      if (!c || typeof c.text !== "string" || !c.text) return null;
+      return { id: safeId(c.id) ? c.id : "c" + Math.random().toString(36).slice(2, 9),
+        authorId: safeId(c.authorId) ? c.authorId : "",
+        authorName: String(c.authorName || "").slice(0, 80),
+        text: c.text.slice(0, COMMENT_MAX), quote: String(c.quote || "").slice(0, 240),
+        ts: +c.ts || 0, resolved: !!c.resolved,
+        replies: (Array.isArray(c.replies) ? c.replies : []).slice(0, 50).map(function (r) {
+          if (!r || typeof r.text !== "string" || !r.text) return null;
+          return { id: safeId(r.id) ? r.id : "r" + Math.random().toString(36).slice(2, 9),
+            authorId: safeId(r.authorId) ? r.authorId : "",
+            authorName: String(r.authorName || "").slice(0, 80),
+            text: r.text.slice(0, COMMENT_MAX), ts: +r.ts || 0 };
+        }).filter(Boolean) };
+    }
+    var updated = +d.updated || 0;
+    return {
+      id: d.id, ownerId: d.ownerId,
+      title: d.title.slice(0, 120) || "Untitled document",
+      html: sanitizeHtml(d.html), shares: shares,
+      created: +d.created || updated, updated: updated,
+      lastOpened: +d.lastOpened || 0, trashed: !!d.trashed,
+      folder: String(d.folder || "").slice(0, 40),
+      tags: (Array.isArray(d.tags) ? d.tags : []).slice(0, 12)
+        .map(function (t) { return String(t).slice(0, 40); }).filter(Boolean),
+      starredBy: starredBy,
+      accessMode: ["private", "people", "link"].indexOf(d.accessMode) !== -1 ? d.accessMode : "private",
+      linkRole: ["editor", "commenter"].indexOf(d.linkRole) !== -1 ? d.linkRole : "viewer",
+      allowedPeople: (Array.isArray(d.allowedPeople) ? d.allowedPeople : []).slice(0, 50).map(function (person) {
+        return { name: String((person && person.name) || "").slice(0, 80),
+          email: String((person && person.email) || "").toLowerCase().slice(0, 120),
+          role: ["owner", "editor", "commenter"].indexOf(person && person.role) !== -1 ? person.role : "viewer" };
+      }).filter(function (person) { return person.name || person.email; }),
+      comments: (Array.isArray(d.comments) ? d.comments : []).slice(0, 200).map(cleanComment).filter(Boolean),
+      suggestions: (Array.isArray(d.suggestions) ? d.suggestions : []).slice(0, 100).map(function (x) {
+        if (!x || typeof x.original !== "string" || typeof x.proposed !== "string") return null;
+        return { id: safeId(x.id) ? x.id : "s" + Math.random().toString(36).slice(2, 9),
+          authorId: safeId(x.authorId) ? x.authorId : "",
+          authorName: String(x.authorName || "").slice(0, 80),
+          original: x.original.slice(0, 1000), proposed: x.proposed.slice(0, 2000),
+          ts: +x.ts || 0,
+          status: ["pending", "accepted", "rejected"].indexOf(x.status) !== -1 ? x.status : "pending" };
+      }).filter(Boolean),
+      versions: (Array.isArray(d.versions) ? d.versions : []).slice(0, 30).map(function (v) {
+        if (!v || typeof v.html !== "string") return null;
+        return { ts: +v.ts || 0, title: String(v.title || "").slice(0, 120),
+          html: sanitizeHtml(v.html), label: String(v.label || "Snapshot").slice(0, 120),
+          authorId: safeId(v.authorId) ? v.authorId : null };
+      }).filter(Boolean),
+      activity: (Array.isArray(d.activity) ? d.activity : []).slice(0, 80).map(function (a2) {
+        if (!a2 || typeof a2.text !== "string") return null;
+        return { ts: +a2.ts || 0, text: a2.text.slice(0, 300),
+          type: /^[a-z-]{1,30}$/.test(a2.type || "") ? a2.type : "info" };
+      }).filter(Boolean)
+    };
+  }
+  function buildSyncBundle(docs, users, now, tombstones) {
     return { format: "ajaia-docs-sync", version: 1, exportedAt: now || Date.now(),
-      users: (users || []).map(function (u) { return { id: u.id, name: u.name, short: u.short }; }),
+      users: (users || []).filter(function (u) { return u && safeId(u.id); })
+        .map(function (u) { return { id: u.id, name: String(u.name || u.id).slice(0, 80),
+          short: String(u.short || u.name || u.id).slice(0, 40) }; }),
+      tombstones: cleanTombstones(tombstones),
       docs: (docs || []).map(cleanSyncDoc).filter(Boolean) };
   }
   function parseSyncBundle(input) {
@@ -1394,11 +1635,14 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
       if (!data || data.format !== "ajaia-docs-sync" || data.version !== 1 || !Array.isArray(data.docs))
         return { ok: false, error: "This is not a valid AJAIA Docs sync file." };
       var docs = data.docs.map(cleanSyncDoc).filter(Boolean);
-      if (!docs.length) return { ok: false, error: "The sync file contains no readable documents." };
+      var tombstones = cleanTombstones(data.tombstones);
+      if (!docs.length && !tombstones.length)
+        return { ok: false, error: "The sync file contains no readable documents." };
       var users = Array.isArray(data.users) ? data.users.filter(function (u) {
-        return u && typeof u.id === "string" && typeof u.name === "string";
-      }).map(function (u) { return { id: u.id.slice(0, 80), name: u.name.slice(0, 80), short: String(u.short || u.name).slice(0, 40) }; }) : [];
-      return { ok: true, bundle: { format: data.format, version: 1, exportedAt: data.exportedAt || null, users: users, docs: docs } };
+        return u && safeId(u.id) && typeof u.name === "string";
+      }).map(function (u) { return { id: u.id, name: u.name.slice(0, 80), short: String(u.short || u.name).slice(0, 40) }; }) : [];
+      return { ok: true, bundle: { format: data.format, version: 1, exportedAt: data.exportedAt || null,
+        users: users, docs: docs, tombstones: tombstones } };
     } catch (e) { return { ok: false, error: "This sync file could not be read." }; }
   }
   function mergeDocs(localDocs, incomingDocs) {
@@ -1407,7 +1651,12 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     (incomingDocs || []).map(cleanSyncDoc).filter(Boolean).forEach(function (incoming) {
       var local = byId[incoming.id];
       if (!local) { byId[incoming.id] = incoming; order.unshift(incoming.id); added++; }
-      else if ((incoming.updated || 0) > (local.updated || 0)) { byId[incoming.id] = incoming; updated++; }
+      else if ((incoming.updated || 0) > (local.updated || 0) ||
+               ((incoming.updated || 0) === (local.updated || 0) &&
+                docFingerprint(incoming) !== docFingerprint(local))) {
+        /* Equal timestamps: incoming wins ONLY after conflict detection has
+           preserved the local copy in History (see detectConflicts). */
+        byId[incoming.id] = incoming; updated++; }
       else skipped++;
     });
     return { docs: order.map(function (id) { return byId[id]; }), added: added, updated: updated, skipped: skipped };
@@ -1493,11 +1742,27 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   }
   var POINT_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48];
   function sizeValueFor(inlinePt, fontSizeAttr) {
-    var pt = parseFloat(inlinePt);
-    if (pt && POINT_SIZES.indexOf(Math.round(pt)) !== -1 && Math.abs(pt - Math.round(pt)) < 0.01)
-      return "pt:" + Math.round(pt);
+    var raw = String(inlinePt || ""), pt = parseFloat(raw);
+    if (pt && /px\s*$/i.test(raw)) pt = pt * 0.75; /* CSS px -> pt */
+    if (pt) {
+      var nearest = POINT_SIZES.reduce(function (best, v) {
+        return Math.abs(v - pt) < Math.abs(best - pt) ? v : best; }, POINT_SIZES[0]);
+      return "pt:" + nearest;
+    }
     var n = String(fontSizeAttr || "");
     return ["1", "2", "3", "4", "5", "6", "7"].indexOf(n) !== -1 ? n : "3";
+  }
+  var LEGACY_SIZE_PT = { "1": 8, "2": 10, "3": 12, "4": 14, "5": 18, "6": 24, "7": 36 };
+  function fontFamilyMatch(families, optionValues) {
+    /* Exact first-family match first (Nastaliq vs Naskh must not cross),
+       substring only as a fallback. Returns "" when nothing matches. */
+    var first = String(families || "").split(",")[0].replace(/['"]/g, "").trim().toLowerCase();
+    if (!first) return "";
+    var exact = (optionValues || []).filter(function (v) {
+      return v && v.split(",")[0].replace(/['"]/g, "").trim().toLowerCase() === first; })[0];
+    if (exact) return exact;
+    return (optionValues || []).filter(function (v) {
+      return v && first.indexOf(v.split(",")[0].replace(/['"]/g, "").trim().toLowerCase()) !== -1; })[0] || "";
   }
   var LINE_SPACINGS = ["1", "1.15", "1.5", "2"];
   function lineSpacingValue(v) {
@@ -1512,8 +1777,9 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     var text = stripTags(html);
     return { withSpaces: text.length, withoutSpaces: text.replace(/\s/g, "").length };
   }
-  function emptyStateMessage(kind, query, view) {
+  function emptyStateMessage(kind, query, view, folder) {
     if (query) return 'No results for "' + query + '". Clear the search to see your documents.';
+    if (folder) return 'No documents in folder "' + folder + '" here. Choose All folders to see everything.';
     if (view === "trash") return "Trash is empty.";
     if (view === "starred") return "No starred documents yet. Star a document to find it here.";
     if (kind === "shared") return "Nothing has been shared with you yet.";
@@ -1554,50 +1820,133 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
       target.versions.unshift({ ts: now || Date.now(), title: c.localTitle, html: c.localHtml,
         label: "Recovered conflict copy — this tab, " + new Date(now || Date.now()).toLocaleString(),
         authorId: null });
-      if (target.versions.length > 30) target.versions.length = 30;
+      pruneVersions(target, 30);
       addActivity(target, "Sync conflict: the other tab's version was kept as a recovered copy in History", now, "conflict");
     });
     return conflicts ? conflicts.length : 0;
   }
-  function buildBackup(state, now) {
+  function cleanSettings(raw) {
+    var st = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    return { theme: st.theme === "light" ? "light" : "dark",
+      lang: st.lang === "ur" ? "ur" : "en",
+      focus: !!st.focus, reading: !!st.reading,
+      page: ["cream", "white", "gold", "dark"].indexOf(st.page) !== -1 ? st.page : "cream",
+      spellcheck: st.spellcheck !== false };
+  }
+  function cleanNotifications(list, actorId) {
+    return (Array.isArray(list) ? list : []).slice(0, 100).map(function (n) {
+      if (!n || !safeId(n.userId) || typeof n.text !== "string") return null;
+      if (actorId && n.userId !== actorId) return null;
+      return { id: safeId(n.id) ? n.id : "n" + Math.random().toString(36).slice(2, 9),
+        userId: n.userId, text: n.text.slice(0, 400),
+        docId: safeId(n.docId) ? n.docId : null, ts: +n.ts || 0, read: !!n.read };
+    }).filter(Boolean);
+  }
+  function validateState(raw) {
+    /* Shape-validate persisted/restored state: any corruption degrades to
+       clean defaults instead of bricking the app on load. Returns null
+       only when there is nothing usable at all. */
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    var users = (Array.isArray(raw.users) ? raw.users : []).filter(function (u) {
+      return u && safeId(u.id) && typeof u.name === "string" && u.name;
+    }).map(function (u) { return { id: u.id, name: u.name.slice(0, 80),
+      short: String(u.short || u.name).slice(0, 40) }; });
+    if (!users.length) return null;
+    var seen = {}, docs = [];
+    (Array.isArray(raw.docs) ? raw.docs : []).forEach(function (d) {
+      var clean = cleanSyncDoc(d);
+      if (clean && !seen[clean.id]) { seen[clean.id] = 1; docs.push(clean); }
+    });
+    var currentUserId = users.some(function (u) { return u.id === raw.currentUserId; })
+      ? raw.currentUserId : users[0].id;
+    return { users: users, docs: docs, currentUserId: currentUserId,
+      selectedId: docs.some(function (d) { return d.id === raw.selectedId; }) ? raw.selectedId : null,
+      settings: cleanSettings(raw.settings),
+      tombstones: cleanTombstones(raw.tombstones),
+      notifications: cleanNotifications(raw.notifications) };
+  }
+  function buildBackup(state, now, actorId) {
+    /* Only documents the acting user OWNS are exported: a backup taken
+       while acting as a viewer/editor must not leak other people's
+       private documents that happen to live in this browser. */
+    var actor = actorId || state.currentUserId;
+    var owned = (state.docs || []).filter(function (d) { return d && d.ownerId === actor; });
     return { format: "ajaia-docs-backup", version: 1, exportedAt: now || Date.now(),
-      note: "Full AJAIA Docs backup. Documents live only in the browser until restored from this file.",
-      users: JSON.parse(JSON.stringify(state.users || [])),
-      currentUserId: state.currentUserId || null, selectedId: state.selectedId || null,
+      note: "AJAIA Docs backup of documents owned by the acting user only. " +
+        "Documents live only in the browser until restored from this file.",
+      users: (state.users || []).filter(function (u) { return u && safeId(u.id); })
+        .map(function (u) { return { id: u.id, name: String(u.name || u.id).slice(0, 80),
+          short: String(u.short || u.name || u.id).slice(0, 40) }; }),
+      currentUserId: actor || null,
+      selectedId: owned.some(function (d) { return d.id === state.selectedId; }) ? state.selectedId : null,
       settings: JSON.parse(JSON.stringify(state.settings || {})),
-      tombstones: JSON.parse(JSON.stringify(state.tombstones || [])),
-      notifications: JSON.parse(JSON.stringify(state.notifications || [])),
-      docs: (state.docs || []).map(cleanSyncDoc).filter(Boolean) };
+      tombstones: cleanTombstones(state.tombstones),
+      notifications: JSON.parse(JSON.stringify((state.notifications || [])
+        .filter(function (n) { return n && n.userId === actor; }))),
+      docs: owned.map(cleanSyncDoc).filter(Boolean) };
   }
   function parseBackup(input) {
     try {
       var data = typeof input === "string" ? JSON.parse(input) : input;
       if (!data || data.format !== "ajaia-docs-backup" || data.version !== 1 || !Array.isArray(data.docs))
         return { ok: false, error: "This is not a valid AJAIA Docs full backup file." };
-      var docs = data.docs.map(cleanSyncDoc).filter(Boolean);
+      var seenIds = {}, docs = data.docs.map(cleanSyncDoc).filter(function (d) {
+        if (!d || seenIds[d.id]) return false; seenIds[d.id] = 1; return true; });
       var users = Array.isArray(data.users) ? data.users.filter(function (u) {
-        return u && typeof u.id === "string" && typeof u.name === "string";
-      }).map(function (u) { return { id: u.id.slice(0, 80), name: u.name.slice(0, 80),
+        return u && safeId(u.id) && typeof u.name === "string";
+      }).map(function (u) { return { id: u.id, name: u.name.slice(0, 80),
         short: String(u.short || u.name).slice(0, 40) }; }) : [];
       if (!users.length) return { ok: false, error: "The backup contains no users, so it cannot be restored safely." };
       return { ok: true, backup: { docs: docs, users: users,
         currentUserId: data.currentUserId, selectedId: data.selectedId,
-        settings: data.settings && typeof data.settings === "object" ? data.settings : {},
-        tombstones: Array.isArray(data.tombstones) ? data.tombstones : [],
-        notifications: Array.isArray(data.notifications) ? data.notifications.slice(0, 100) : [],
+        settings: cleanSettings(data.settings),
+        tombstones: cleanTombstones(data.tombstones),
+        notifications: cleanNotifications(data.notifications),
         exportedAt: data.exportedAt || null } };
     } catch (e) { return { ok: false, error: "This backup file could not be read." }; }
   }
   function htmlToText(title, html) {
     var root = parseHtml(sanitizeHtml(html)), lines = [];
-    (function walk(node) {
+    function inline(node) {
+      if (node.tag === "#text") return node.text;
+      if (node.tag === "br") return "\n";
+      var inner = (node.children || []).map(inline).join("");
+      if (node.tag === "a") {
+        var href = node.attrs.href || "";
+        var label = inner.trim();
+        return href && href !== "#" && label && label !== href ? label + " (" + href + ")" : (label || href);
+      }
+      if (node.tag === "img") return "[image: " + (node.attrs.alt || "image") + "]";
+      return inner;
+    }
+    (function walk(node, listDepth) {
+      var n = 0;
       (node.children || []).forEach(function (ch) {
-        if (/^(h[1-6]|p|div|blockquote|li|pre|tr)$/.test(ch.tag)) {
-          var t = stripTags(inlineNodeMd(ch)).trim(); if (t) lines.push(t);
-        } else if (ch.tag === "hr") lines.push("---");
-        else walk(ch);
+        if (ch.tag === "hr") lines.push("---");
+        else if (ch.tag === "pre") { var t = stripTags(inlineNodeMd(ch)); if (t) lines.push(t); }
+        else if (ch.tag === "tr") {
+          var cells = (ch.children || []).filter(function (c) { return c.tag === "td" || c.tag === "th"; })
+            .map(function (c) { return inline(c).replace(/\s+/g, " ").trim(); });
+          if (cells.join("").trim()) lines.push(cells.join(" | "));
+        }
+        else if (ch.tag === "li") {
+          n++;
+          var own = { children: (ch.children || []).filter(function (c) { return c.tag !== "ul" && c.tag !== "ol"; }) };
+          var marker = node.tag === "ol" ? n + ". " : "- ";
+          var t2 = inline(own).replace(/\s+/g, " ").trim();
+          if (t2) lines.push(new Array((listDepth || 0) * 2 + 1).join(" ") + marker + t2);
+          (ch.children || []).forEach(function (c) {
+            if (c.tag === "ul" || c.tag === "ol") walk(c, (listDepth || 0) + 1); });
+        }
+        else if (/^(h[1-6]|p|blockquote)$/.test(ch.tag)) {
+          var hasBlock = (ch.children || []).some(function (c) {
+            return /^(p|div|ul|ol|table|pre|blockquote)$/.test(c.tag); });
+          if (hasBlock) walk(ch, listDepth);
+          else { var t3 = inline(ch).trim(); if (t3) lines.push(t3); }
+        }
+        else walk(ch, listDepth);
       });
-    })(root);
+    })(root, 0);
     return (title ? title + "\n\n" : "") + lines.join("\n\n") + "\n";
   }
   function buildStandaloneHtml(title, html) {
@@ -1621,7 +1970,18 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     if ((m = t.match(/\*\*([^*]+)\*\*$/))) return { type: "bold", text: m[1], matchLength: m[0].length };
     if ((m = t.match(/~~([^~]+)~~$/))) return { type: "strike", text: m[1], matchLength: m[0].length };
     if ((m = t.match(/`([^`]+)`$/))) return { type: "code", text: m[1], matchLength: m[0].length };
-    if ((m = t.match(/(https?:\/\/[^\s]+)\s$/))) return { type: "link", url: m[1], matchLength: m[0].length };
+    if ((m = t.match(/(https?:\/\/[^\s]+)\s$/))) {
+      var url = m[1], suffix = "";
+      var trail = url.match(/[.,!?;:]+$/);
+      if (trail && !/\/$/.test(url)) { suffix = trail[0]; url = url.slice(0, -suffix.length); }
+      /* Balanced closing bracket stays in the URL; an unmatched one is prose. */
+      while (/[)\]]$/.test(url) &&
+             (url.split("(").length - 1) < (url.split(")").length - 1)) {
+        suffix = url.slice(-1) + suffix; url = url.slice(0, -1);
+      }
+      if (!/^https?:\/\/[^\s.]+\.[^\s]+$/.test(url)) return null;
+      return { type: "link", url: url, suffix: suffix, matchLength: m[0].length };
+    }
     return null;
   }
   function addCommentReply(doc, commentId, authorId, authorName, text, now, id) {
@@ -1706,8 +2066,25 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     return { ok: true, entries: entries };
   }
   function xmlEscape(s) {
-    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    /* Strip XML-invalid control chars + lone surrogates: export must
+       never produce invalid XML or crash on odd pasted text. */
+    return String(s == null ? "" : s)
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
+      .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/g, "")
+      .replace(/(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function docxColor(css, prop) {
+    var v = cssVal(css, prop);
+    var m = String(v || "").match(/^#([0-9a-f]{6})$/i) || String(v || "").match(/^#([0-9a-f]{3})$/i);
+    if (!m) { var rgb = String(v || "").match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+      if (rgb) return [1,2,3].map(function (i) {
+        return ("0" + Math.min(255, +rgb[i]).toString(16)).slice(-2); }).join("").toUpperCase();
+      return ""; }
+    var hex = m[1];
+    if (hex.length === 3) hex = hex.split("").map(function (c) { return c + c; }).join("");
+    return hex.toUpperCase();
   }
   function docxRuns(node, marks) {
     marks = marks || {};
@@ -1715,40 +2092,98 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
       if (!node.text) return "";
       var props = "";
       if (marks.b) props += "<w:b/>"; if (marks.i) props += "<w:i/>";
-      if (marks.u) props += "<w:u w:val=\"single\"/>"; if (marks.s) props += "<w:strike/>";
+      if (marks.u) props += '<w:u w:val="single"/>'; if (marks.s) props += "<w:strike/>";
+      if (marks.color) props += '<w:color w:val="' + marks.color + '"/>';
+      if (marks.highlight) props += '<w:shd w:val="clear" w:fill="' + marks.highlight + '"/>';
+      if (marks.sizePt) props += '<w:sz w:val="' + Math.round(marks.sizePt * 2) + '"/>';
+      if (marks.font) props += '<w:rFonts w:ascii="' + xmlEscape(marks.font) + '" w:hAnsi="' + xmlEscape(marks.font) + '"/>';
       return "<w:r>" + (props ? "<w:rPr>" + props + "</w:rPr>" : "") +
-        "<w:t xml:space=\"preserve\">" + xmlEscape(node.text) + "</w:t></w:r>";
+        '<w:t xml:space="preserve">' + xmlEscape(node.text) + "</w:t></w:r>";
     }
-    var next = { b: marks.b, i: marks.i, u: marks.u, s: marks.s };
+    var next = { b: marks.b, i: marks.i, u: marks.u, s: marks.s,
+      color: marks.color, highlight: marks.highlight, sizePt: marks.sizePt, font: marks.font };
     if (node.tag === "b" || node.tag === "strong") next.b = true;
     if (node.tag === "i" || node.tag === "em") next.i = true;
     if (node.tag === "u") next.u = true;
     if (node.tag === "s" || node.tag === "strike" || node.tag === "del") next.s = true;
+    var css = styleOf(node);
+    var col = docxColor(css, "color"); if (col) next.color = col;
+    var bg = docxColor(css, "background-color") || docxColor(css, "background");
+    if (bg) next.highlight = bg;
+    var fs = cssVal(css, "font-size");
+    if (fs) { var pt = parseFloat(fs); if (/px/i.test(fs)) pt = pt * 0.75;
+      if (pt) next.sizePt = pt; }
+    var fam = cssVal(css, "font-family") || (node.attrs && node.attrs.face) || "";
+    if (fam) next.font = String(fam).split(",")[0].replace(/['"]/g, "").trim().slice(0, 60);
+    if (node.attrs && node.attrs.color && /^#[0-9a-f]{6}$/i.test(node.attrs.color))
+      next.color = node.attrs.color.slice(1).toUpperCase();
+    if (node.tag === "font" && node.attrs && /^[1-7]$/.test(node.attrs.size || ""))
+      next.sizePt = LEGACY_SIZE_PT[node.attrs.size] || next.sizePt;
     if (node.tag === "br") return "<w:r><w:br/></w:r>";
     if (node.tag === "a") {
-      var label = stripTags(inlineNodeMd(node)).trim() || node.attrs.href || "";
-      return docxRuns({ tag: "#text", text: label + (node.attrs.href ? " (" + node.attrs.href + ")" : "") }, next);
+      var label = stripTags((node.children || []).map(inlineNodeMd).join("")).trim() || node.attrs.href || "";
+      var href = node.attrs.href || "";
+      var text = href && label !== href && label.indexOf(href) === -1
+        ? label + " (" + href + ")" : label;
+      return docxRuns({ tag: "#text", text: text }, next);
+    }
+    if (node.tag === "img") {
+      var alt = (node.attrs && node.attrs.alt) || "image";
+      return docxRuns({ tag: "#text", text: "[image: " + alt + "]" }, next);
     }
     return (node.children || []).map(function (c) { return docxRuns(c, next); }).join("");
   }
+  function docxAlign(node) {
+    var a = alignOf(node);
+    return a === "center" ? "center" : a === "right" ? "right" :
+      a === "justify" ? "both" : "";
+  }
   function htmlToDocxXml(title, html) {
     var root = parseHtml(sanitizeHtml(html)), paras = [];
-    function para(node, style) {
+    function para(node, style, num) {
       var runs = (node.children || []).map(function (c) { return docxRuns(c, {}); }).join("");
-      paras.push("<w:p>" + (style ? "<w:pPr><w:pStyle w:val=\"" + style + "\"/></w:pPr>" : "") + runs + "</w:p>");
+      var pPr = "";
+      if (style) pPr += '<w:pStyle w:val="' + style + '"/>';
+      if (num) pPr += '<w:numPr><w:ilvl w:val="' + num.level + '"/><w:numId w:val="' + num.id + '"/></w:numPr>';
+      var jc = docxAlign(node);
+      if (jc) pPr += '<w:jc w:val="' + jc + '"/>';
+      paras.push("<w:p>" + (pPr ? "<w:pPr>" + pPr + "</w:pPr>" : "") + runs + "</w:p>");
+    }
+    function walkList(list, level) {
+      var numId = list.tag === "ol" ? 2 : 1; /* 1=bullet, 2=decimal (numbering.xml) */
+      (list.children || []).forEach(function (li) {
+        if (li.tag !== "li") { if (li.tag === "ul" || li.tag === "ol") walkList(li, level); return; }
+        var own = { tag: "li", attrs: li.attrs || {}, children: (li.children || []).filter(function (c) {
+          return c.tag !== "ul" && c.tag !== "ol"; }) };
+        para(own, "ListParagraph", { id: numId, level: Math.min(2, level) });
+        (li.children || []).forEach(function (c) {
+          if (c.tag === "ul" || c.tag === "ol") walkList(c, level + 1); });
+      });
     }
     para({ children: [{ tag: "#text", text: title || "Untitled document" }] }, "Title");
     (function walk(node) {
       (node.children || []).forEach(function (ch) {
         if (/^h[1-6]$/.test(ch.tag)) para(ch, "Heading" + ch.tag[1]);
-        else if (ch.tag === "p" || ch.tag === "div" || ch.tag === "blockquote" || ch.tag === "pre") para(ch, ch.tag === "blockquote" ? "Quote" : null);
-        else if (ch.tag === "li") para(ch, "ListParagraph");
-        else if (ch.tag === "hr") paras.push("<w:p><w:pPr><w:pBdr><w:bottom w:val=\"single\" w:sz=\"12\"/></w:pBdr></w:pPr></w:p>");
+        else if (ch.tag === "ul" || ch.tag === "ol") walkList(ch, 0);
+        else if (ch.tag === "pre") {
+          var text = stripTags((ch.children || []).map(inlineNodeMd).join(""));
+          String(text).split("\n").forEach(function (line) {
+            para({ children: [{ tag: "#text", text: line }] }, "Code"); });
+        }
+        else if (ch.tag === "p" || ch.tag === "div" || ch.tag === "blockquote")
+          para(ch, ch.tag === "blockquote" ? "Quote" :
+            (ch.attrs && /doc-title/.test(ch.attrs.class || "") ? "Title" :
+             ch.attrs && /doc-subtitle/.test(ch.attrs.class || "") ? "Subtitle" : null));
+        else if (ch.tag === "li") para(ch, "ListParagraph", { id: 1, level: 0 });
+        else if (ch.tag === "hr") paras.push('<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="12"/></w:pBdr></w:pPr></w:p>');
         else if (ch.tag === "table") {
           var rows = [];
           (function collect(n) { (n.children || []).forEach(function (c) {
             if (c.tag === "tr") rows.push(c); else if (c.tag !== "table") collect(c); }); })(ch);
-          paras.push("<w:tbl><w:tblPr><w:tblStyle w:val=\"TableGrid\"/></w:tblPr>" + rows.map(function (tr) {
+          paras.push('<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblBorders>' +
+            ["top","left","bottom","right","insideH","insideV"].map(function (b) {
+              return '<w:' + b + ' w:val="single" w:sz="6" w:color="C9C2B2"/>'; }).join("") +
+            "</w:tblBorders></w:tblPr>" + rows.map(function (tr) {
             return "<w:tr>" + (tr.children || []).filter(function (c) { return c.tag === "td" || c.tag === "th"; })
               .map(function (c) { return "<w:tc><w:p>" + (c.children || []).map(function (x) { return docxRuns(x, {}); }).join("") + "</w:p></w:tc>"; }).join("") + "</w:tr>";
           }).join("") + "</w:tbl>");
@@ -1756,56 +2191,137 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
         else walk(ch);
       });
     })(root);
-    return "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
-      "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>" +
-      paras.join("") + "<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/></w:sectPr></w:body></w:document>";
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+      paras.join("") + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr></w:body></w:document>';
+  }
+  function docxStylesXml() {
+    function style(id, name, type, extra) {
+      return '<w:style w:type="' + (type || "paragraph") + '" w:styleId="' + id + '">' +
+        '<w:name w:val="' + name + '"/>' + (extra || "") + "</w:style>";
+    }
+    var heads = [1,2,3,4,5,6].map(function (n) {
+      var sz = [32, 26, 22, 20, 18, 16][n - 1];
+      return style("Heading" + n, "heading " + n, "paragraph",
+        '<w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:outlineLvl w:val="' + (n - 1) + '"/></w:pPr>' +
+        '<w:rPr><w:b/><w:sz w:val="' + sz + '"/><w:color w:val="131110"/></w:rPr>');
+    }).join("");
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+      style("Normal", "Normal", "paragraph", '<w:rPr><w:sz w:val="24"/></w:rPr>') +
+      style("Title", "Title", "paragraph", '<w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="240"/></w:pPr><w:rPr><w:b/><w:sz w:val="52"/><w:color w:val="131110"/></w:rPr>') +
+      style("Subtitle", "Subtitle", "paragraph", '<w:basedOn w:val="Normal"/><w:rPr><w:i/><w:sz w:val="28"/><w:color w:val="5C564C"/></w:rPr>') +
+      heads +
+      style("Quote", "Quote", "paragraph", '<w:basedOn w:val="Normal"/><w:pPr><w:ind w:left="720"/><w:pBdr><w:left w:val="single" w:sz="18" w:color="D4A017"/></w:pBdr></w:pPr><w:rPr><w:i/></w:rPr>') +
+      style("ListParagraph", "List Paragraph", "paragraph", '<w:basedOn w:val="Normal"/><w:pPr><w:ind w:left="720"/></w:pPr>') +
+      style("Code", "Code", "paragraph", '<w:basedOn w:val="Normal"/><w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/><w:sz w:val="20"/></w:rPr>') +
+      style("TableGrid", "Table Grid", "table",
+        '<w:tblPr><w:tblBorders>' + ["top","left","bottom","right","insideH","insideV"].map(function (b) {
+          return '<w:' + b + ' w:val="single" w:sz="6" w:color="C9C2B2"/>'; }).join("") + "</w:tblBorders></w:tblPr>") +
+      "</w:styles>";
+  }
+  function docxNumberingXml() {
+    function levels(fmt, texts) {
+      return [0,1,2].map(function (lvl) {
+        return '<w:lvl w:ilvl="' + lvl + '"><w:start w:val="1"/><w:numFmt w:val="' + fmt + '"/>' +
+          '<w:lvlText w:val="' + texts[lvl] + '"/><w:pPr><w:ind w:left="' + (720 * (lvl + 1)) +
+          '" w:hanging="360"/></w:pPr></w:lvl>';
+      }).join("");
+    }
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+      '<w:abstractNum w:abstractNumId="0">' + levels("bullet", ["\u2022", "\u25E6", "\u25AA"]) + "</w:abstractNum>" +
+      '<w:abstractNum w:abstractNumId="1">' + levels("decimal", ["%1.", "%2.", "%3."]) + "</w:abstractNum>" +
+      '<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>' +
+      '<w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num></w:numbering>';
   }
   function buildDocx(title, html) {
-    var contentTypes = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
-      "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">" +
-      "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>" +
-      "<Default Extension=\"xml\" ContentType=\"application/xml\"/>" +
-      "<Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/></Types>";
-    var rels = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
-      "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
-      "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/></Relationships>";
+    var contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+      '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+      '<Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/></Types>';
+    var rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+    var docRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/></Relationships>';
     return zipStore([
       { name: "[Content_Types].xml", data: contentTypes },
       { name: "_rels/.rels", data: rels },
-      { name: "word/document.xml", data: htmlToDocxXml(title, html) }
+      { name: "word/document.xml", data: htmlToDocxXml(title, html) },
+      { name: "word/styles.xml", data: docxStylesXml() },
+      { name: "word/numbering.xml", data: docxNumberingXml() },
+      { name: "word/_rels/document.xml.rels", data: docRels }
     ]);
   }
-  function docxXmlToHtml(xml) {
+  function docxXmlToHtml(xml, relsXml, numberingXml) {
     var rels = {};
+    String(relsXml || "").replace(/<Relationship\b[^>]*>/g, function (tag) {
+      var id = (tag.match(/Id="([^"]+)"/) || [])[1];
+      var target = (tag.match(/Target="([^"]+)"/) || [])[1];
+      if (id && target) rels[id] = decodeEntities(target);
+      return tag;
+    });
+    /* numId -> "bullet"|"decimal" from numbering.xml */
+    var numFmt = {};
+    var numbering = String(numberingXml || "");
+    var abstractFmt = {};
+    numbering.replace(/<w:abstractNum\b[^>]*w:abstractNumId="(\d+)"[^>]*>([\s\S]*?)<\/w:abstractNum>/g,
+      function (m, id, body) {
+        var fmt = (body.match(/<w:numFmt w:val="([^"]+)"/) || [])[1] || "";
+        abstractFmt[id] = fmt === "bullet" ? "bullet" : "decimal";
+        return m;
+      });
+    numbering.replace(/<w:num\b[^>]*w:numId="(\d+)"[^>]*>([\s\S]*?)<\/w:num>/g,
+      function (m, id, body) {
+        var abs = (body.match(/<w:abstractNumId w:val="(\d+)"/) || [])[1];
+        if (abs != null && abstractFmt[abs]) numFmt[id] = abstractFmt[abs];
+        return m;
+      });
     var out = [];
     var body = String(xml || "");
-    /* Tables first-class: convert row/cell structure, paragraphs inside cells. */
     function runsToHtml(fragment) {
       var html = "";
-      var re = /<w:r\b[^>]*>([\s\S]*?)<\/w:r>|<w:hyperlink\b[^>]*>([\s\S]*?)<\/w:hyperlink>/g, m;
+      var re = /<w:hyperlink\b([^>]*)>([\s\S]*?)<\/w:hyperlink>|<w:r\b[^>]*>([\s\S]*?)<\/w:r>/g, m;
       var found = false;
       while ((m = re.exec(fragment))) {
         found = true;
-        var run = m[1] || m[2] || "";
-        var texts = [];
-        run.replace(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g, function (x, t) { texts.push(decodeEntities(t)); return x; });
-        var text = texts.join("");
-        if (/<w:br\s*\/>/.test(run)) text += "\n";
+        var isLink = m[2] != null;
+        var run = isLink ? m[2] : (m[3] || "");
+        /* Ordered walk of text/tab/break inside the run: <w:tab/> and
+           <w:br/> become whitespace, never raw tag text. */
+        var text = "";
+        run.replace(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>|<w:tab\s*\/>|<w:br\b[^>]*\/>/g,
+          function (x, t) { text += t != null ? decodeEntities(t) : (x.indexOf("tab") !== -1 ? "\t" : "\n"); return x; });
         if (!text) continue;
         var esc = escapeHtml(text).replace(/\n/g, "<br>");
         if (/<w:b\s*\/>|<w:b>/.test(run)) esc = "<b>" + esc + "</b>";
         if (/<w:i\s*\/>|<w:i>/.test(run)) esc = "<i>" + esc + "</i>";
         if (/<w:u\s/.test(run)) esc = "<u>" + esc + "</u>";
         if (/<w:strike/.test(run)) esc = "<s>" + esc + "</s>";
+        if (isLink) {
+          var rid = (String(m[1] || "").match(/r:id="([^"]+)"/) || [])[1];
+          var href = rid && rels[rid] ? normalizeUrl(rels[rid]) : "";
+          if (href && isSafeUrl(href)) esc = '<a href="' + escapeHtml(href) + '">' + esc + "</a>";
+        }
         html += esc;
       }
       if (!found) {
         var plain = [];
-        fragment.replace(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g, function (x, t) { plain.push(decodeEntities(t)); return x; });
+        fragment.replace(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>|<w:tab\s*\/>/g,
+          function (x, t) { plain.push(t != null ? decodeEntities(t) : "\t"); return x; });
         html = escapeHtml(plain.join(""));
       }
       return html;
     }
+    /* Collect blocks first so consecutive list paragraphs merge into one
+       nested list instead of singleton <ul> per item. */
+    var blocks = [];
     var tokenRe = /<w:tbl>([\s\S]*?)<\/w:tbl>|<w:p\b[^>]*>([\s\S]*?)<\/w:p>|<w:p\b[^>]*\/>/g, m;
     while ((m = tokenRe.exec(body))) {
       if (m[1] != null) {
@@ -1820,18 +2336,46 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
           if (cells.length) rows.push("<tr>" + cells.join("") + "</tr>");
           return x;
         });
-        if (rows.length) out.push("<table><tbody>" + rows.join("") + "</tbody></table>");
+        if (rows.length) blocks.push({ html: "<table><tbody>" + rows.join("") + "</tbody></table>" });
         continue;
       }
       var p = m[2] || "";
       var style = (p.match(/<w:pStyle w:val="([^"]+)"/) || [])[1] || "";
       var inner = runsToHtml(p);
+      var numId = (p.match(/<w:numPr>[\s\S]*?<w:numId w:val="(\d+)"/) || [])[1];
+      var ilvl = parseInt((p.match(/<w:ilvl w:val="(\d+)"/) || [])[1] || "0", 10);
       var heading = style.match(/^Heading([1-6])$/i);
-      if (/^Title$/i.test(style)) out.push("<h1>" + inner + "</h1>");
-      else if (heading) out.push("<h" + heading[1] + ">" + inner + "</h" + heading[1] + ">");
-      else if (/^Quote$/i.test(style)) out.push("<blockquote>" + inner + "</blockquote>");
-      else if (/List/i.test(style)) out.push("<ul><li>" + inner + "</li></ul>");
-      else out.push("<p>" + inner + "</p>");
+      if (numId != null || /List/i.test(style)) {
+        blocks.push({ list: true, ordered: numFmt[numId] === "decimal" ||
+          /Number|Ordered/i.test(style), level: Math.min(2, ilvl || 0), html: inner });
+      }
+      else if (/^Title$/i.test(style)) blocks.push({ html: "<h1>" + inner + "</h1>" });
+      else if (/^Subtitle$/i.test(style)) blocks.push({ html: '<p class="doc-subtitle">' + inner + "</p>" });
+      else if (heading) blocks.push({ html: "<h" + heading[1] + ">" + inner + "</h" + heading[1] + ">" });
+      else if (/^Quote$/i.test(style)) blocks.push({ html: "<blockquote>" + inner + "</blockquote>" });
+      else if (/^Code$/i.test(style)) blocks.push({ html: "<pre><code>" + inner + "</code></pre>" });
+      else blocks.push({ html: "<p>" + inner + "</p>" });
+    }
+    for (var i = 0; i < blocks.length; i++) {
+      if (!blocks[i].list) { out.push(blocks[i].html); continue; }
+      var items = [];
+      while (i < blocks.length && blocks[i].list) { items.push(blocks[i]); i++; }
+      i--;
+      /* Build nested list HTML from flat levelled items. */
+      var listHtml = "", stack = [];
+      items.forEach(function (item) {
+        var tag = item.ordered ? "ol" : "ul";
+        while (stack.length > item.level + 1) { listHtml += "</li></" + stack.pop() + ">"; }
+        if (stack.length === item.level + 1 && stack[stack.length - 1] !== tag) {
+          listHtml += "</li></" + stack.pop() + ">";
+        }
+        if (stack.length < item.level + 1) {
+          while (stack.length < item.level + 1) { listHtml += "<" + tag + ">"; stack.push(tag); }
+        } else listHtml += "</li>";
+        listHtml += "<li>" + item.html;
+      });
+      while (stack.length) listHtml += "</li></" + stack.pop() + ">";
+      out.push(listHtml);
     }
     return sanitizeHtml(out.join("\n")) || "<p></p>";
   }
@@ -1839,12 +2383,12 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     MAX_UPLOAD_BYTES: MAX_UPLOAD_BYTES, escapeHtml: escapeHtml, stripTags: stripTags,
     countWords: countWords, readingTimeMin: readingTimeMin, roleOf: roleOf,
     canView: canView, canEdit: canEdit, canComment: canComment, canResolveComment: canResolveComment,
-    canShare: canShare, filterDocs: filterDocs, COMMENT_MAX: COMMENT_MAX, validateComment: validateComment,
+    canShare: canShare, canDuplicate: canDuplicate, safeId: safeId, filterDocs: filterDocs, COMMENT_MAX: COMMENT_MAX, validateComment: validateComment,
     addActivity: addActivity, duplicateDoc: duplicateDoc, setTrashed: setTrashed,
-    sortByRecent: sortByRecent, validateTitle: validateTitle, validateUpload: validateUpload,
+    sortByRecent: sortByRecent, sortByOpened: sortByOpened, validateTitle: validateTitle, validateUpload: validateUpload,
     mdToHtml: mdToHtml, txtToHtml: txtToHtml, sanitizeHtml: sanitizeHtml,
     htmlToMd: htmlToMd, shareDoc: shareDoc, revokeShare: revokeShare,
-    snapshot: snapshot, restoreVersion: restoreVersion, decodeEntities: decodeEntities,
+    snapshot: snapshot, restoreVersion: restoreVersion, pruneVersions: pruneVersions, isProtectedVersion: isProtectedVersion, decodeEntities: decodeEntities,
     isSafeUrl: isSafeUrl, normalizeUrl: normalizeUrl, tableHtml: tableHtml,
     replaceText: replaceText, countOccurrences: countOccurrences,
     encodeSharePayload: encodeSharePayload, decodeSharePayload: decodeSharePayload,
@@ -1852,13 +2396,13 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     readability: readability, extractToc: extractToc, diffTexts: diffTexts,
     replaceFirstText: replaceFirstText, createSuggestion: createSuggestion,
     decideSuggestion: decideSuggestion, storageUsage: storageUsage,
-    buildSyncBundle: buildSyncBundle, parseSyncBundle: parseSyncBundle, mergeDocs: mergeDocs,
+    buildSyncBundle: buildSyncBundle, parseSyncBundle: parseSyncBundle, mergeDocs: mergeDocs, cleanSyncDoc: cleanSyncDoc, cleanTombstones: cleanTombstones,
     ACCESS_MODES: ACCESS_MODES, PEOPLE_ROLES: PEOPLE_ROLES, setAccessMode: setAccessMode,
     addAllowedPerson: addAllowedPerson, removeAllowedPerson: removeAllowedPerson, roleForLinkImport: roleForLinkImport,
     BLOCK_STYLES: BLOCK_STYLES, blockStyleOf: blockStyleOf, formatBlockTag: formatBlockTag,
     isHeadingLike: isHeadingLike, enterAction: enterAction, listTabAction: listTabAction,
     listEnterAction: listEnterAction, POINT_SIZES: POINT_SIZES, sizeValueFor: sizeValueFor,
-    LINE_SPACINGS: LINE_SPACINGS, lineSpacingValue: lineSpacingValue,
+    LINE_SPACINGS: LINE_SPACINGS, lineSpacingValue: lineSpacingValue, LEGACY_SIZE_PT: LEGACY_SIZE_PT, fontFamilyMatch: fontFamilyMatch,
     countCharacters: countCharacters, emptyStateMessage: emptyStateMessage,
     docFingerprint: docFingerprint, detectConflicts: detectConflicts,
     preserveConflictCopies: preserveConflictCopies, buildBackup: buildBackup, parseBackup: parseBackup,
@@ -1866,7 +2410,10 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     markdownShortcut: markdownShortcut, addCommentReply: addCommentReply,
     makeNotification: makeNotification, crc32: crc32, zipStore: zipStore,
     readZipEntries: readZipEntries, htmlToDocxXml: htmlToDocxXml, buildDocx: buildDocx,
-    docxXmlToHtml: docxXmlToHtml
+    docxXmlToHtml: docxXmlToHtml, validateState: validateState,
+    cleanSettings: cleanSettings, cleanNotifications: cleanNotifications,
+    versionsBytes: versionsBytes, VERSION_BYTE_BUDGET: VERSION_BYTE_BUDGET,
+    docxStylesXml: docxStylesXml, docxNumberingXml: docxNumberingXml
   };
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
@@ -1881,8 +2428,8 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
 
   var TEMPLATES = {
     blank: { title: "Untitled document", html: "<p></p>" },
-    meeting: { title: "Meeting notes — " + new Date().toLocaleDateString(),
-      html: "<h1>Meeting notes</h1><p><b>Date:</b> " + new Date().toLocaleDateString() + "</p><h2>Attendees</h2><ul><li></li></ul><h2>Discussion</h2><p></p><h2>Decisions</h2><ul><li></li></ul><h2>Action items</h2><ol><li>Owner — task — due date</li></ol>" },
+    meeting: { title: "Meeting notes — __DATE__",
+      html: "<h1>Meeting notes</h1><p><b>Date:</b> __DATE__</p><h2>Attendees</h2><ul><li></li></ul><h2>Discussion</h2><p></p><h2>Decisions</h2><ul><li></li></ul><h2>Action items</h2><ol><li>Owner — task — due date</li></ol>" },
     proposal: { title: "Project proposal",
       html: "<h1>Project proposal</h1><h2>Problem</h2><p>What pain are we solving, and for whom?</p><h2>Proposed solution</h2><p></p><h2>Scope</h2><ul><li>In scope:</li><li>Out of scope:</li></ul><h2>Timeline &amp; cost</h2><p></p><h2>Risks</h2><p></p>" }
   };
@@ -1920,18 +2467,22 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
 
   var state;
   try {
-    state = JSON.parse(localStorage.getItem(KEY)) || seed();
-    if (!state.docs || !state.users) state = seed();
+    /* Corrupted/partial localStorage degrades to clean validated state
+       (or seed) instead of bricking the app. */
+    state = C.validateState(JSON.parse(localStorage.getItem(KEY))) || seed();
   } catch (e) { state = seed(); }
+  if (!state.settings) state.settings = C.cleanSettings(null);
+  if (!state.notifications) state.notifications = [];
+  if (!state.tombstones) state.tombstones = [];
 
   function persist() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
-    catch (e) { toast("Storage is full — export a full backup to keep documents safe.", true); return false; }
+    catch (e) { toast("Storage is full — export a backup of your documents to keep them safe.", true); return false; }
   }
   function me() { return state.users.filter(function (u) { return u.id === state.currentUserId; })[0]; }
   function userById(id) { return state.users.filter(function (u) { return u.id === id; })[0] || { name: id, short: id }; }
   function doc() { return state.docs.filter(function (d) { return d.id === state.selectedId; })[0] || null; }
-  function initials(u) { return u.name.split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join("").toUpperCase(); }
+  function initials(u) { return String((u && u.name) || "?").split(/\s+/).filter(Boolean).map(function (w) { return w[0]; }).slice(0, 2).join("").toUpperCase() || "?"; }
   function fmtTime(ts) {
     var d = new Date(ts), today = new Date();
     var time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -1946,6 +2497,18 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     var t = $("toast"); t.textContent = msg; t.className = "toast show" + (isError ? " error" : "");
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.className = "toast"; }, 3400);
   }
+  function showUndoToast(msg, onUndo) {
+    var t = $("toast");
+    t.innerHTML = "";
+    var span = document.createElement("span"); span.textContent = msg + " ";
+    var btn = document.createElement("button");
+    btn.className = "btn small primary"; btn.textContent = "Undo";
+    btn.addEventListener("click", function () { t.className = "toast"; onUndo(); });
+    t.appendChild(span); t.appendChild(btn);
+    t.className = "toast show";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.className = "toast"; }, 8000);
+  }
   function logActivity(d, text) {
     d.activity = d.activity || [];
     d.activity.unshift({ ts: Date.now(), text: text });
@@ -1955,18 +2518,18 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   /* ---------- rendering ---------- */
   function renderUsers() {
     $("userSwitch").innerHTML = state.users.map(function (u) {
-      return '<option value="' + u.id + '"' + (u.id === state.currentUserId ? " selected" : "") + ">" +
+      return '<option value="' + C.escapeHtml(u.id) + '"' + (u.id === state.currentUserId ? " selected" : "") + ">" +
         C.escapeHtml(u.name) + "</option>";
     }).join("");
     var d = doc();
     $("shareUser").innerHTML = state.users.filter(function (u) { return !d || u.id !== d.ownerId; })
-      .map(function (u) { return '<option value="' + u.id + '">' + C.escapeHtml(u.name) + "</option>"; }).join("");
+      .map(function (u) { return '<option value="' + C.escapeHtml(u.id) + '">' + C.escapeHtml(u.name) + "</option>"; }).join("");
   }
   function docItem(d) {
     var role = C.roleOf(d, state.currentUserId);
     var badge = role === "owner" ? '<span class="badge">Owner</span>'
       : '<span class="badge shared">Shared</span><span class="badge' + (role === "viewer" ? " viewer" : "") + '">' + role + "</span>";
-    return '<button class="docitem' + (d.id === state.selectedId ? " active" : "") + '" data-doc="' + d.id + '">' +
+    return '<button class="docitem' + (d.id === state.selectedId ? " active" : "") + '" data-doc="' + C.escapeHtml(d.id) + '">' +
       '<div class="t">' + C.escapeHtml(d.title) + '</div><div class="m">' + badge +
       "<span>" + fmtTime(d.updated) + "</span><span>" + C.countWords(d.html) + " words</span></div></button>";
   }
@@ -1985,10 +2548,10 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   function renderPresence() {
     var d = doc(); if (!d) { $("presence").innerHTML = ""; return; }
     var ids = [d.ownerId].concat(Object.keys(d.shares || {}));
-    $("presence").innerHTML = '<span class="plabel">With access:</span>' + ids.map(function (id) {
+    $("presence").innerHTML = '<span class="plabel">Access:</span>' + ids.map(function (id) {
       var u = userById(id);
-      return '<span class="avatar" style="background:' + (COLORS[id] || "#555") + '" title="' +
-        C.escapeHtml(u.name) + " (" + C.roleOf(d, id) + ')">' + initials(u) + '<span class="dot"></span></span>';
+      return '<span class="avatar" style="background:' + (COLORS[id] || "#555") + '" title="Access: ' +
+        C.escapeHtml(u.name) + " (" + C.escapeHtml(C.roleOf(d, id) || "") + ')">' + C.escapeHtml(initials(u)) + "</span>";
     }).join("");
   }
   function renderMeta() {
@@ -2007,10 +2570,10 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     $("accessList").innerHTML = rows.map(function (r) {
       var u = userById(r.id);
       var revoke = (r.role !== "owner" && C.canShare(d, state.currentUserId))
-        ? '<button class="btn small danger" data-revoke="' + r.id + '">Revoke</button>' : "";
+        ? '<button class="btn small danger" data-revoke="' + C.escapeHtml(r.id) + '">Revoke</button>' : "";
       return '<div class="card"><div class="row"><span class="avatar" style="background:' + (COLORS[r.id] || "#555") +
         ';margin:0">' + initials(u) + '</span><div class="grow"><b>' + C.escapeHtml(u.name) +
-        (r.id === state.currentUserId ? " (you)" : "") + '</b><div class="small">' + r.role + "</div></div>" + revoke + "</div></div>";
+        (r.id === state.currentUserId ? " (you)" : "") + '</b><div class="small">' + C.escapeHtml(r.role) + "</div></div>" + revoke + "</div></div>";
     }).join("");
     Array.prototype.forEach.call(document.querySelectorAll("[data-revoke]"), function (el) {
       el.addEventListener("click", function () {
@@ -2036,7 +2599,7 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
         '<div class="ctext">' + C.escapeHtml(cm.text) + "</div></div></div>" +
         '<div style="margin-top:8px;display:flex;gap:6px"><button class="btn small" data-resolve="' + i + '">' +
         (cm.resolved ? "Reopen" : "Resolve") + "</button>" +
-        (cm.authorId === state.currentUserId ? '<button class="btn small danger" data-delcomment="' + i + '">Delete</button>' : "") +
+        (cm.authorId === state.currentUserId && canC ? '<button class="btn small danger" data-delcomment="' + i + '">Delete</button>' : "") +
         "</div></div>";
     }).join("") : '<div class="empty">No comments yet. Start the conversation below.</div>';
     Array.prototype.forEach.call(document.querySelectorAll("[data-resolve]"), function (el) {
@@ -2060,6 +2623,7 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     }).join("") : '<div class="empty">No snapshots yet.<br>Press Ctrl+S to create one.</div>';
     Array.prototype.forEach.call(document.querySelectorAll("[data-restore]"), function (el) {
       el.addEventListener("click", function () {
+        flushSave(); d.html = C.sanitizeHtml($("editor").innerHTML);
         var res = C.restoreVersion(d, +el.getAttribute("data-restore"), Date.now());
         if (!res.ok) return toast(res.error, true);
         logActivity(d, me().short + " restored an earlier version");
@@ -2069,20 +2633,21 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   }
   function renderEditor() {
     var d = doc();
-    var editable = d && C.canEdit(d, state.currentUserId);
+    var editable = d && !d.trashed && C.canEdit(d, state.currentUserId);
     $("docTitle").value = d ? d.title : "";
     $("docTitle").disabled = !editable;
     $("editor").innerHTML = d ? C.sanitizeHtml(d.html) : "";
     $("editor").contentEditable = editable ? "true" : "false";
     $("readonlyNote").style.display = d && !editable ? "block" : "none";
     ["saveBtn", "deleteBtn"].forEach(function (id) { $(id).disabled = !editable; });
-    $("copyLinkBtn").disabled = !d;
+    $("copyLinkBtn").disabled = !(d && C.canShare(d, state.currentUserId) && (d.accessMode || "private") !== "private");
+    $("linkRole").disabled = !(d && C.canShare(d, state.currentUserId));
     $("deleteBtn").disabled = !(d && d.ownerId === state.currentUserId);
     $("shareBtn").disabled = !(d && C.canShare(d, state.currentUserId));
     Array.prototype.forEach.call($("toolbar").querySelectorAll("button,select,input"), function (el) {
       el.disabled = !editable;
     });
-    $("saveState").textContent = "✓ Saved"; $("saveState").className = "saved";
+    if (!pendingSave) { $("saveState").textContent = "✓ Saved"; $("saveState").className = "saved"; }
   }
   function renderAll(keepEditor) {
     renderUsers(); renderLists(); renderPresence(); renderAccess(); renderComments(); renderVersions();
@@ -2091,35 +2656,66 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     renderMeta();
   }
   function selectDoc(id) {
-    state.selectedId = id; persist(); renderAll();
+    if (id !== state.selectedId) {
+      flushSave(); /* never carry unsaved typing into another document */
+      savedRange = null; pendingQuote = "";
+      var q = $("commentQuote"); if (q) q.hidden = true;
+      var so = $("suggestOriginal"); if (so) so.hidden = true;
+      if ($("versionName")) $("versionName").value = "";
+    }
+    state.selectedId = id;
+    var d = doc(); if (d) d.lastOpened = Date.now();
+    persist(); renderAll();
+    if (typeof updateFindCount === "function") updateFindCount();
   }
   function ensureSelection() {
     var visible = C.filterDocs(state.docs, state.currentUserId, "");
-    if (!doc() || !C.canView(doc(), state.currentUserId))
+    /* A trashed (or inaccessible) document must not stay open in the editor. */
+    if (!doc() || !C.canView(doc(), state.currentUserId) || doc().trashed)
       state.selectedId = visible.length ? C.sortByRecent(visible)[0].id : null;
   }
 
   /* ---------- editing & autosave ---------- */
-  var saveTimer = null, editsSinceSnapshot = 0, lastSnapshotTs = Date.now(), dirtySinceSnapshot = false;
+  var saveTimer = null, pendingSave = null;
+  var autoCounters = {}; /* per-document: edits never leak across docs */
+  function autoCounter(id) {
+    return autoCounters[id] || (autoCounters[id] = { edits: 0, lastTs: Date.now(), dirty: false });
+  }
+  function flushSave() {
+    if (!pendingSave) return;
+    clearTimeout(saveTimer);
+    var job = pendingSave; pendingSave = null;
+    var target = state.docs.filter(function (x) { return x.id === job.id; })[0];
+    if (!target || target.trashed || !C.canEdit(target, state.currentUserId)) return;
+    target.html = C.sanitizeHtml(job.html); target.updated = Date.now();
+    var savedOk = persist();
+    if (state.selectedId === job.id) {
+      /* Never claim Saved when storage is full. */
+      $("saveState").textContent = savedOk
+        ? "✓ Saved " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })
+        : "⚠ Not saved — storage full, export a backup";
+      $("saveState").className = savedOk ? "saved" : "saving";
+    }
+    renderLists(); renderMeta();
+  }
   function queueSave() {
-    editsSinceSnapshot++; dirtySinceSnapshot = true;
-    var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return;
+    var d = doc(); if (!d || d.trashed || !C.canEdit(d, state.currentUserId)) return;
+    var counter = autoCounter(d.id); counter.edits++; counter.dirty = true;
+    /* Capture doc id + html NOW: the timer must never write this editor
+       content into whichever document is selected when it fires. */
+    pendingSave = { id: d.id, html: $("editor").innerHTML };
     $("saveState").textContent = "● Saving…"; $("saveState").className = "saving";
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(function () {
-      d.html = C.sanitizeHtml($("editor").innerHTML);
-      d.updated = Date.now(); persist();
-      $("saveState").textContent = "✓ Saved " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
-      $("saveState").className = "saved";
-      renderLists(); renderMeta(); maybeAutoSnapshot();
-    }, 500);
+    saveTimer = setTimeout(function () { flushSave(); maybeAutoSnapshot(); }, 500);
   }
   function maybeAutoSnapshot() {
     var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return;
-    if (!C.shouldAutoSnapshot(lastSnapshotTs, Date.now(), editsSinceSnapshot, dirtySinceSnapshot)) return;
-    d.html = C.sanitizeHtml($("editor").innerHTML);
+    var counter = autoCounter(d.id);
+    if (!C.shouldAutoSnapshot(counter.lastTs, Date.now(), counter.edits, counter.dirty)) return;
+    if (pendingSave && pendingSave.id === d.id) flushSave();
+    d._snapshotAuthor = state.currentUserId;
     C.snapshot(d, Date.now(), "Auto snapshot");
-    lastSnapshotTs = Date.now(); editsSinceSnapshot = 0; dirtySinceSnapshot = false;
+    counter.lastTs = Date.now(); counter.edits = 0; counter.dirty = false;
     logActivity(d, "Auto snapshot saved");
     persist(); renderVersions(); renderAccess();
   }
@@ -2151,14 +2747,15 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     commitRename(); renderAll(true);
     if (v.value) toast("Title saved: “" + v.value + "”");
   });
-  window.addEventListener("beforeunload", function () { clearTimeout(renameTimer); commitRename(); });
+  window.addEventListener("beforeunload", function () { clearTimeout(renameTimer); commitRename(); flushSave(); });
   function exec(cmd, val) {
     var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return;
     if (typeof suggestingMode !== "undefined" && suggestingMode) return toast("Suggesting mode is on — propose the change instead of editing directly.", true);
     if (state.settings && state.settings.reading) return;
     restoreSelection(); $("editor").focus(); restoreSelection();
-    document.execCommand(cmd, false, val || null);
-    queueSave();
+    var ok = document.execCommand(cmd, false, val || null);
+    if (ok) queueSave();
+    return ok;
   }
   Array.prototype.forEach.call($("toolbar").querySelectorAll("[data-cmd]"), function (btn) {
     btn.addEventListener("mousedown", function (e) { e.preventDefault(); });
@@ -2208,25 +2805,43 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     $("sizeSel").value = C.sizeValueFor(inlinePt, fontAttr);
     try {
       var fam = document.queryCommandValue("fontName");
-      if (fam) {
-        var opts = Array.prototype.map.call($("fontSel").options, function (o) { return o.value; });
-        var hit = opts.filter(function (v) { return v && fam.toLowerCase().indexOf(v.split(",")[0].replace(/'/g,"").toLowerCase()) !== -1; })[0];
-        if (hit) $("fontSel").value = hit;
-      }
-    } catch (e) {}
+      var opts = Array.prototype.map.call($("fontSel").options, function (o) { return o.value; });
+      /* Exact first-family match (Nastaliq/Naskh never cross); no match
+         resets to Font (default) instead of showing a stale font. */
+      $("fontSel").value = C.fontFamilyMatch(fam, opts);
+    } catch (e) { $("fontSel").value = ""; }
   }
   function applyBlockStyle(style) {
     restoreSelection(); $("editor").focus();
     var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return;
     if (typeof suggestingMode !== "undefined" && suggestingMode)
       return toast("Suggesting mode is on — propose the change instead of editing directly.", true);
+    var sel0 = window.getSelection();
+    var range0 = sel0 && sel0.rangeCount ? sel0.getRangeAt(0) : null;
     document.execCommand("formatBlock", false, C.formatBlockTag(style));
-    var block = caretBlock();
-    if (block) {
+    /* Title/Subtitle class goes on EVERY selected block, not just caret's. */
+    var blocks = [];
+    Array.prototype.forEach.call(
+      $("editor").querySelectorAll("p,h1,h2,h3,h4,h5,h6,blockquote,li,div"),
+      function (b) { if (!range0 || range0.intersectsNode(b)) blocks.push(b); });
+    if (!blocks.length && caretBlock()) blocks = [caretBlock()];
+    blocks.forEach(function (block) {
       block.classList.remove("doc-title", "doc-subtitle");
       if (style === "title") block.classList.add("doc-title");
       if (style === "subtitle") block.classList.add("doc-subtitle");
-    }
+      /* Paragraph inside a Quote leaves the quote (real conversion). */
+      if (style === "p" && block.parentElement &&
+          block.parentElement.tagName === "BLOCKQUOTE") {
+        var quote = block.parentElement;
+        if (quote.children.length <= 1) {
+          var p2 = document.createElement("p");
+          p2.innerHTML = block.innerHTML;
+          quote.parentNode.replaceChild(p2, quote);
+        } else {
+          quote.parentNode.insertBefore(block, quote.nextSibling);
+        }
+      }
+    });
     $("blockSel").value = style;
     queueSave(); saveSelection();
   }
@@ -2237,6 +2852,20 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     if (typeof suggestingMode !== "undefined" && suggestingMode)
       return toast("Suggesting mode is on — propose the change instead of editing directly.", true);
     if (value.indexOf("pt:") === 0) {
+      var selNow = window.getSelection();
+      if (!selNow || selNow.isCollapsed) {
+        /* Collapsed caret: insert a sized zero-width run and put the caret
+           inside it, so typed text really is the chosen pt size (not Huge). */
+        document.execCommand("insertHTML", false,
+          '<font style="font-size:' + value.slice(3) + 'pt">\u200b</font>');
+        var sel2 = window.getSelection();
+        if (sel2 && sel2.anchorNode && sel2.anchorNode.nodeType === 3) {
+          var rr = document.createRange();
+          rr.setStart(sel2.anchorNode, sel2.anchorNode.textContent.length);
+          rr.collapse(true); sel2.removeAllRanges(); sel2.addRange(rr);
+        }
+        $("sizeSel").value = value; queueSave(); saveSelection(); return;
+      }
       /* Mark pre-existing Huge (size=7) runs so only the new run converts. */
       var existing = $("editor").querySelectorAll('font[size="7"]');
       Array.prototype.forEach.call(existing, function (f) { f.setAttribute("data-keep-size", "1"); });
@@ -2245,6 +2874,11 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
         if (f.getAttribute("data-keep-size")) { f.removeAttribute("data-keep-size"); return; }
         f.removeAttribute("size");
         f.style.fontSize = value.slice(3) + "pt";
+        /* Clear inner pt/legacy sizes so re-sizing already-sized text wins. */
+        Array.prototype.forEach.call(f.querySelectorAll("font,span"), function (inner) {
+          inner.removeAttribute("size");
+          if (inner.style) inner.style.fontSize = "";
+        });
       });
     } else {
       document.execCommand("fontSize", false, value);
@@ -2254,10 +2888,26 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   }
   $("sizeSel").addEventListener("change", function () { if (this.value) applyFontSize(this.value); });
   $("fontSel").addEventListener("change", function () {
-    if (this.value) { restoreSelection(); exec("fontName", this.value); $("fontSel").value = this.value; }
+    if (this.value) { restoreSelection(); exec("fontName", this.value); $("fontSel").value = this.value; return; }
+    /* Font (default): strip font-family/face from the selection. */
+    if (typeof suggestingMode !== "undefined" && suggestingMode)
+      return toast("Suggesting mode is on — propose the change instead of editing directly.", true);
+    var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return;
+    restoreSelection(); $("editor").focus(); restoreSelection();
+    var sel = window.getSelection(), range = sel && sel.rangeCount ? sel.getRangeAt(0) : null;
+    Array.prototype.forEach.call($("editor").querySelectorAll("font,span"), function (el) {
+      if (range && !range.intersectsNode(el)) return;
+      el.removeAttribute("face");
+      if (el.style) el.style.fontFamily = "";
+    });
+    queueSave(); saveSelection(); toast("Font reset to default.");
   });
   $("lineSel").addEventListener("change", function () {
-    var value = this.value; if (!value) return;
+    if (typeof suggestingMode !== "undefined" && suggestingMode) {
+      syncToolbar();
+      return toast("Suggesting mode is on — propose the change instead of editing directly.", true);
+    }
+    var value = this.value; /* "" = Spacing (default): clears line-height */
     restoreSelection(); $("editor").focus();
     var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return;
     var sel = window.getSelection(), blocks = [];
@@ -2268,12 +2918,17 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
         function (b) { if (range.intersectsNode(b)) blocks.push(b); });
     }
     if (!blocks.length && caretBlock()) blocks = [caretBlock()];
-    blocks.forEach(function (b) { b.style.lineHeight = value; });
+    blocks.forEach(function (b) { b.style.lineHeight = value || ""; });
     $("lineSel").value = value;
     queueSave(); saveSelection();
   });
   function applyColor(cmd, inputId) {
-    restoreSelection(); exec(cmd, $(inputId).value);
+    restoreSelection();
+    var sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !$("editor").contains(sel.anchorNode))
+      return toast("Select some text first, then apply colour.", true);
+    if (!exec(cmd, $(inputId).value))
+      return toast("Colour could not be applied to that selection.", true);
     toast(cmd === "foreColor" ? "Text colour applied." : "Highlight applied.");
   }
   $("foreColor").addEventListener("input", function () { applyColor("foreColor", "foreColor"); });
@@ -2320,6 +2975,15 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   $("editor").addEventListener("keydown", function (e) {
     var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return;
     if (typeof suggestingMode !== "undefined" && suggestingMode) return;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.shiftKey && e.key.toLowerCase() === "x") {
+      e.preventDefault(); exec("strikeThrough"); return;
+    }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey &&
+        ["b", "i", "u"].indexOf(e.key.toLowerCase()) !== -1) {
+      e.preventDefault();
+      exec(e.key.toLowerCase() === "b" ? "bold" : e.key.toLowerCase() === "i" ? "italic" : "underline");
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
       e.preventDefault();
       var range = document.createRange();
@@ -2412,21 +3076,35 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
 
   /* ---------- insert: table / link / image ---------- */
   function insertHtmlAtCaret(html) {
-    var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return toast("You need editor access to change this document.", true);
-    if (typeof suggestingMode !== "undefined" && suggestingMode) return toast("Suggesting mode is on — propose the change instead.", true);
-    restoreSelection(); $("editor").focus();
-    document.execCommand("insertHTML", false, html);
-    queueSave();
+    var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) { toast("You need editor access to change this document.", true); return false; }
+    if (typeof suggestingMode !== "undefined" && suggestingMode) { toast("Suggesting mode is on — propose the change instead.", true); return false; }
+    restoreSelection(); $("editor").focus(); restoreSelection();
+    var before = $("editor").innerHTML;
+    var ok = document.execCommand("insertHTML", false, html);
+    if (!ok || $("editor").innerHTML === before) {
+      toast("Insert failed — click in the document where it should go, then try again.", true);
+      return false;
+    }
+    queueSave(); saveSelection();
+    return true;
   }
   $("insertTableBtn").addEventListener("click", function () {
-    var rows = parseInt(window.prompt("Table rows (1-20):", "3"), 10);
-    if (!rows) return;
-    var cols = parseInt(window.prompt("Table columns (1-10):", "3"), 10);
-    if (!cols) return;
-    insertHtmlAtCaret(C.tableHtml(rows, cols));
-    toast("Table inserted — click a cell and type.");
+    var rowsRaw = window.prompt("Table rows (1-20):", "3");
+    if (rowsRaw === null) return;
+    var rows = parseInt(rowsRaw, 10);
+    if (!rows || rows < 1 || rows > 20 || String(rows) !== rowsRaw.trim())
+      return toast("Rows must be a whole number from 1 to 20.", true);
+    var colsRaw = window.prompt("Table columns (1-10):", "3");
+    if (colsRaw === null) return;
+    var cols = parseInt(colsRaw, 10);
+    if (!cols || cols < 1 || cols > 10 || String(cols) !== colsRaw.trim())
+      return toast("Columns must be a whole number from 1 to 10.", true);
+    if (insertHtmlAtCaret(C.tableHtml(rows, cols)))
+      toast("Table inserted — click a cell and type.");
   });
   $("insertLinkBtn").addEventListener("click", function () {
+    if (typeof suggestingMode !== "undefined" && suggestingMode)
+      return toast("Suggesting mode is on — propose the change instead of editing directly.", true);
     saveSelection();
     var sel = window.getSelection();
     var node = sel && sel.anchorNode ? (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement) : null;
@@ -2439,7 +3117,7 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     var text = window.getSelection().toString();
     if (existing) { existing.setAttribute("href", url); queueSave(); }
     else if (text) document.execCommand("createLink", false, url);
-    else insertHtmlAtCaret('<a href="' + C.escapeHtml(url) + '">' + C.escapeHtml(url) + "</a> ");
+    else if (!insertHtmlAtCaret('<a href="' + C.escapeHtml(url) + '">' + C.escapeHtml(url) + "</a> ")) return;
     queueSave(); toast("Link added.");
   });
   $("insertImageBtn").addEventListener("click", function () {
@@ -2448,19 +3126,20 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     if (/^u$/i.test(choice.trim())) { saveSelection(); $("imageInput").click(); return; }
     var url = C.normalizeUrl(choice);
     if (!C.isSafeUrl(url)) return toast("That image URL does not look safe or valid.", true);
-    insertHtmlAtCaret('<img src="' + C.escapeHtml(url) + '" alt="Inserted image"><p></p>');
-    toast("Image inserted from URL.");
+    if (insertHtmlAtCaret('<img src="' + C.escapeHtml(url) + '" alt="Inserted image"><p></p>'))
+      toast("Image inserted from URL.");
   });
   $("imageInput").addEventListener("change", function () {
     var file = this.files && this.files[0]; this.value = "";
     if (!file) return;
-    if (!/^image\//.test(file.type)) return toast("Please choose an image file.", true);
+    if (!/^image\/(png|jpe?g|gif|webp|svg\+xml)$/.test(file.type))
+      return toast("That image format cannot be stored safely here. Use PNG, JPG, GIF, WebP or SVG (HEIC/BMP/TIFF are not supported).", true);
     if (file.size > 2 * 1024 * 1024) return toast("Image is too large. Limit is 2 MB.", true);
     var reader = new FileReader();
     reader.onerror = function () { toast("Could not read that image.", true); };
     reader.onload = function () {
-      insertHtmlAtCaret('<img src="' + reader.result + '" alt="' + C.escapeHtml(file.name) + '"><p></p>');
-      toast("Image inserted.");
+      if (insertHtmlAtCaret('<img src="' + reader.result + '" alt="' + C.escapeHtml(file.name) + '"><p></p>'))
+        toast("Image inserted.");
     };
     reader.readAsDataURL(file);
   });
@@ -2478,7 +3157,9 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   $("findCloseBtn").addEventListener("click", function () { $("findBar").classList.remove("open"); $("editor").focus(); });
   ["findText", "findCase"].forEach(function (id) { $(id).addEventListener("input", updateFindCount); });
   $("replaceAllBtn").addEventListener("click", function () {
-    var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return toast("You need editor access to replace text.", true);
+    if (typeof suggestingMode !== "undefined" && suggestingMode)
+      return toast("Suggesting mode is on — propose the change instead of editing directly.", true);
+    var d = doc(); if (!d || d.trashed || !C.canEdit(d, state.currentUserId)) return toast("You need editor access to replace text.", true);
     var find = $("findText").value;
     if (!find) return toast("Type something to find first.", true);
     var res = C.replaceText($("editor").innerHTML, find, C.escapeHtml($("replaceText").value), $("findCase").checked);
@@ -2490,9 +3171,12 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
 
   function saveSnapshot() {
     var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return;
+    flushSave();
     d.html = C.sanitizeHtml($("editor").innerHTML); d._snapshotAuthor = state.currentUserId;
     C.snapshot(d, Date.now(), $("versionName") && $("versionName").value.trim() ? $("versionName").value.trim() : "Manual snapshot"); d.updated = Date.now();
-    lastSnapshotTs = Date.now(); editsSinceSnapshot = 0; dirtySinceSnapshot = false;
+    if ($("versionName")) $("versionName").value = "";
+    var counter = autoCounter(d.id);
+    counter.lastTs = Date.now(); counter.edits = 0; counter.dirty = false;
     logActivity(d, me().short + " saved a version snapshot");
     persist(); renderAll(true); toast("Snapshot saved to version history.");
   }
@@ -2509,17 +3193,23 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     return d;
   }
   $("newDocBtn").addEventListener("click", function () {
-    var t = TEMPLATES[$("templateSel").value] || TEMPLATES.blank;
+    var t = makeTemplate($("templateSel").value);
     createDoc(t.title, t.html); toast("New document created.");
   });
   $("deleteBtn").addEventListener("click", function () {
+    flushSave();
     var d = doc(); if (!d) return;
     if (d.ownerId !== state.currentUserId) return toast("Only the owner can trash or delete this document.", true);
     if (!d.trashed) {
       C.setTrashed(d, true, Date.now());
       logActivity(d, me().short + " moved this document to trash");
       ensureSelection(); persist(); renderAll();
-      return toast("Moved to trash — restore it from the Trash view.");
+      showUndoToast("Moved to trash.", function () {
+        C.setTrashed(d, false, Date.now());
+        logActivity(d, me().short + " restored this document from trash (undo)");
+        state.selectedId = d.id; persist(); renderAll(); toast("Restored from trash.");
+      });
+      return;
     }
     if (!window.confirm("Permanently delete “" + d.title + "” for everyone? This cannot be undone.")) return;
     state.docs = state.docs.filter(function (x) { return x.id !== d.id; });
@@ -2527,8 +3217,9 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     state.tombstones.push({ id: d.id, deletedAt: Date.now() });
     ensureSelection(); persist(); renderAll(); toast("Document permanently deleted.");
   });
-  $("searchBox").addEventListener("input", renderLists);
+  $("searchBox").addEventListener("input", function () { renderLists(); });
   $("userSwitch").addEventListener("change", function () {
+    flushSave(); savedRange = null; pendingQuote = "";
     state.currentUserId = this.value; ensureSelection(); persist(); renderAll();
     toast("Now acting as " + me().name);
   });
@@ -2554,13 +3245,27 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
         var entry = zip.entries["word/document.xml"];
         if (!entry) return toast("That .docx has no readable document part.", true);
         function decode(bytes) { return new TextDecoder("utf-8").decode(bytes); }
-        if (entry.method === 0) return finish(C.docxXmlToHtml(decode(entry.data)));
-        if (entry.method === 8 && typeof DecompressionStream !== "undefined") {
-          var stream = new Blob([entry.data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-          return new Response(stream).arrayBuffer().then(function (out) {
-            finish(C.docxXmlToHtml(decode(new Uint8Array(out))));
-          });
+        function readPart(name) {
+          var part = zip.entries[name];
+          if (!part) return Promise.resolve("");
+          if (part.data.length > 20 * 1024 * 1024) return Promise.reject(new Error("too large"));
+          if (part.method === 0) return Promise.resolve(decode(part.data));
+          if (part.method === 8 && typeof DecompressionStream !== "undefined") {
+            var stream = new Blob([part.data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+            return new Response(stream).arrayBuffer().then(function (out) {
+              if (out.byteLength > 20 * 1024 * 1024) throw new Error("too large");
+              return decode(new Uint8Array(out));
+            });
+          }
+          return Promise.resolve("");
         }
+        /* document + hyperlink rels + numbering, so lists and links survive */
+        return Promise.all([readPart("word/document.xml"),
+          readPart("word/_rels/document.xml.rels"), readPart("word/numbering.xml")])
+          .then(function (parts) { finish(C.docxXmlToHtml(parts[0], parts[1], parts[2])); })
+          .catch(function () {
+            toast("That .docx could not be read safely here (too large or unsupported compression). Save it as .txt/.md/.html and import that instead.", true);
+          });
         toast("This .docx uses a compression this browser cannot read here. Save it as .txt/.md/.html and import that instead.", true);
       }).catch(function () { toast("Could not read that .docx file.", true); });
       return;
@@ -2576,6 +3281,7 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     reader.readAsText(file);
   });
   $("exportBtn").addEventListener("click", function () {
+    flushSave(); /* export includes the last typed characters */
     var d = doc(); if (!d) return;
     var md = "# " + d.title + "\n\n" + C.htmlToMd(d.html);
     var blob = new Blob([md], { type: "text/markdown" });
@@ -2587,6 +3293,7 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     toast("Exported as Markdown.");
   });
   $("exportDocBtn").addEventListener("click", function () {
+    flushSave(); /* export includes the last typed characters */
     var d = doc(); if (!d) return;
     var blob = new Blob(["\ufeff" + C.buildDocHtml(d.title, d.html)], { type: "application/msword" });
     var a = document.createElement("a");
@@ -2596,17 +3303,30 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
     toast("Exported Word-compatible .doc — opens in Word / Google Docs.");
   });
-  $("printBtn").addEventListener("click", function () { window.print(); });
+  $("printBtn").addEventListener("click", function () {
+    flushSave();
+    var d = doc(), oldTitle = document.title;
+    if (d) document.title = d.title;
+    window.print();
+    setTimeout(function () { document.title = oldTitle; }, 500);
+  });
 
   /* ---------- share link (document encoded in URL hash) ---------- */
   $("copyLinkBtn").addEventListener("click", function () {
+    flushSave();
     var d = doc(); if (!d) return;
+    if (!C.canShare(d, state.currentUserId))
+      return toast("Only the owner can copy a share link for this document.", true);
     if ((d.accessMode || "private") === "private")
       return toast("This document is private — choose selected people or anyone with the link first.", true);
     d.linkRole = $("linkRole").value;
     d.html = C.sanitizeHtml($("editor").innerHTML);
     var payload = C.encodeSharePayload(d, me().name, d.accessMode === "people" ? "viewer" : $("linkRole").value);
     var link = location.href.split("#")[0] + "#share=" + payload;
+    if (link.length > 60000 && !window.confirm(
+        "This share link is very long (" + Math.round(link.length / 1024) +
+        " KB) because the whole document travels inside it. Some apps may cut it off. Copy it anyway? (A sync file is safer for large documents.)"))
+      return;
     function done() { toast("Share link copied (" + $("linkRole").value + "). Anyone opening it imports this document as shared."); }
     if (navigator.clipboard && navigator.clipboard.writeText)
       navigator.clipboard.writeText(link).then(done, function () { window.prompt("Copy your share link:", link); });
@@ -2616,10 +3336,10 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   });
   function importShareLink() {
     var m = location.hash.match(/#share=([A-Za-z0-9\-_]+)/);
-    if (!m) return;
+    if (!m) return false;
     var res = C.decodeSharePayload(m[1]);
-    history.replaceState(null, "", location.href.split("#")[0]);
-    if (!res.ok) { toast(res.error, true); return; }
+    history.replaceState(null, "", location.href.split("#")[0]); /* hash cleared */
+    if (!res.ok) { toast(res.error, true); return false; }
     var data = res.data;
     var claimedEmail = "";
     if (data.accessMode === "people") {
@@ -2628,13 +3348,13 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     var grantedRole = C.roleForLinkImport(data, claimedEmail);
     if (!grantedRole) {
       setTimeout(function () { toast("This link does not grant access — it is private or your email is not on the selected-people list.", true); }, 400);
-      return;
+      return false;
     }
     data.role = grantedRole;
     var existing = state.docs.filter(function (x) {
       return x.title === data.title && x.html === data.html && x.ownerId !== state.currentUserId;
     })[0];
-    if (existing) { state.selectedId = existing.id; return; }
+    if (existing) { state.selectedId = existing.id; persist(); renderAll(); return true; }
     var ownerId = "link-owner";
     if (!state.users.some(function (u) { return u.id === ownerId; }))
       state.users.push({ id: ownerId, name: data.ownerName, short: data.ownerName.split(" ")[0] });
@@ -2643,16 +3363,21 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     var d = { id: uid(), title: data.title, html: data.html, ownerId: ownerId, shares: shares,
       created: now, updated: now, versions: [], folder: data.folder || "", tags: data.tags || [],
       comments: (data.comments || []).map(function (c) {
-        return { id: uid(), authorId: ownerId, authorName: c.authorName, text: c.text, quote: c.quote, ts: c.ts, resolved: c.resolved };
+        return { id: uid(), authorId: c.authorId || ownerId, authorName: c.authorName, text: c.text, quote: c.quote, ts: c.ts, resolved: c.resolved,
+          replies: (c.replies || []).map(function (r) {
+            return { id: uid(), authorId: r.authorId || ownerId, authorName: r.authorName, text: r.text, ts: r.ts }; }) };
       }),
       suggestions: (data.suggestions || []).map(function (x) {
-        return { id: uid(), authorId: ownerId, authorName: x.authorName, original: x.original, proposed: x.proposed, ts: x.ts, status: x.status };
+        return { id: uid(), authorId: x.authorId || ownerId, authorName: x.authorName, original: x.original, proposed: x.proposed, ts: x.ts, status: x.status };
       }),
       accessMode: data.accessMode, linkRole: data.linkRole, allowedPeople: data.allowedPeople || [],
       activity: [{ ts: now, text: "Imported from a share link (" + data.role + " access)" }] };
-    state.docs.unshift(d); state.selectedId = d.id;
+    state.docs.unshift(d); state.selectedId = d.id; d.lastOpened = now;
+    persist(); renderAll();
     setTimeout(function () { toast("Shared document imported — find it under “Shared with me”."); }, 400);
+    return true;
   }
+  window.addEventListener("hashchange", function () { importShareLink(); });
 
   /* ---------- sharing & comments ---------- */
   $("shareBtn").addEventListener("click", function () {
@@ -2677,6 +3402,11 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     }
   }
   $("commentText").addEventListener("focus", captureQuote);
+  $("suggestText").addEventListener("focus", function () {
+    captureQuote();
+    if (pendingQuote) { $("suggestOriginal").hidden = false;
+      $("suggestOriginal").textContent = "“" + pendingQuote + "”"; }
+  });
   $("commentBtn").addEventListener("click", function () {
     captureQuote();
     var d = doc(); if (!d) return;
@@ -2692,11 +3422,14 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   });
   Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (tab) {
     tab.addEventListener("click", function () {
-      Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) { t.classList.remove("active"); });
-      tab.classList.add("active");
+      Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
+        t.classList.remove("active"); t.setAttribute("aria-selected", "false"); });
+      tab.classList.add("active"); tab.setAttribute("aria-selected", "true");
       ["share", "comments", "history", "ai", "suggest", "outline"].forEach(function (name) {
         $("tab-" + name).hidden = name !== tab.getAttribute("data-tab");
       });
+      if (tab.getAttribute("data-tab") === "comments" ||
+          tab.getAttribute("data-tab") === "suggest") captureQuote();
     });
   });
 
@@ -2711,15 +3444,30 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
       saveSelection();
       var src = aiSourceText();
       if (!src) return toast("Write or select some text first.", true);
-      $("aiOutput").value = C.aiAssist(src, btn.getAttribute("data-ai"));
-      toast("On-device AI assist ready — review before using.");
+      var out = C.aiAssist(src, btn.getAttribute("data-ai"));
+      $("aiOutput").value = out;
+      var mode = btn.getAttribute("data-ai");
+      if ((mode === "formal" || mode === "friendly") &&
+          out.replace(/\s+/g, " ").trim().toLowerCase() === src.replace(/\s+/g, " ").trim().toLowerCase())
+        toast("No tone changes found in that text — it already reads that way.", true);
+      else toast("On-device AI assist ready — review before using.");
     });
   });
   $("aiAppendBtn").addEventListener("click", function () {
+    if (typeof suggestingMode !== "undefined" && suggestingMode)
+      return toast("Suggesting mode is on — propose the change instead of editing directly.", true);
     var text = $("aiOutput").value.trim(); if (!text) return toast("Run AI assist first.", true);
-    insertHtmlAtCaret("<p>" + C.escapeHtml(text).replace(/\n/g, "<br>") + "</p>");
+    var d = doc(); if (!d || !C.canEdit(d, state.currentUserId))
+      return toast("You need editor access to change this document.", true);
+    /* Append means END of document, wherever the caret happens to be. */
+    flushSave();
+    $("editor").innerHTML = C.sanitizeHtml($("editor").innerHTML) +
+      "<p>" + C.escapeHtml(text).replace(/\n/g, "<br>") + "</p>";
+    queueSave(); toast("Appended at the end of the document.");
   });
   $("aiReplaceBtn").addEventListener("click", function () {
+    if (typeof suggestingMode !== "undefined" && suggestingMode)
+      return toast("Suggesting mode is on — propose the change instead of editing directly.", true);
     var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return toast("You need editor access to change this document.", true);
     var text = $("aiOutput").value.trim(); if (!text) return toast("Run AI assist first.", true);
     restoreSelection();
@@ -2728,22 +3476,43 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   });
   $("aiCopyBtn").addEventListener("click", function () {
     if (!$("aiOutput").value) return toast("Nothing to copy yet.", true);
-    if (navigator.clipboard) navigator.clipboard.writeText($("aiOutput").value);
-    toast("Copied.");
+    function fallback() { $("aiOutput").select(); toast("Copy failed — text is selected, press Ctrl+C.", true); }
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText($("aiOutput").value)
+        .then(function () { toast("Copied."); }, fallback);
+    else fallback();
   });
 
   /* ---------- shortcuts (no simulated presence) ---------- */
   document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      if (typeof closeDrawers === "function") closeDrawers();
+      $("findBar").classList.remove("open");
+      if (state.settings && state.settings.focus) {
+        state.settings.focus = false; persist(); applySettings();
+        toast("Focus mode off.");
+      }
+      return;
+    }
     var mod = e.ctrlKey || e.metaKey;
-    if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); saveSnapshot(); }
-    else if (mod && e.key.toLowerCase() === "k") { e.preventDefault(); $("searchBox").focus(); $("searchBox").select(); }
-    else if (mod && e.shiftKey && e.key.toLowerCase() === "n") { e.preventDefault(); $("newDocBtn").click(); }
-    else if (mod && (e.key.toLowerCase() === "f" || e.key.toLowerCase() === "h")) { e.preventDefault(); $("findBar").classList.add("open"); $("findText").focus(); }
+    var target = e.target;
+    var inField = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" ||
+      target.tagName === "SELECT") && target.id !== "editor";
+    if (e.altKey && !mod && e.key.toLowerCase() === "n") {
+      if (inField) return;
+      e.preventDefault(); $("newDocBtn").click(); return;
+    }
+    if (!mod || e.altKey) return;
+    if (e.key.toLowerCase() === "s") { e.preventDefault(); saveSnapshot(); }
+    else if (e.key.toLowerCase() === "k") { e.preventDefault(); $("searchBox").focus(); $("searchBox").select(); }
+    else if (e.key.toLowerCase() === "f" || e.key.toLowerCase() === "h") {
+      e.preventDefault(); $("findBar").classList.add("open"); $("findText").focus(); updateFindCount();
+    }
   });
 
 
   /* ===== v4 enhancements: organisation, modes, mobile, sync ===== */
-  state.settings = state.settings || { theme: "dark", lang: "en", focus: false, reading: false, page: "cream" };
+  state.settings = C.cleanSettings(state.settings);
   state.docs.forEach(function (d) {
     d.folder = d.folder || ""; d.tags = d.tags || []; d.starredBy = d.starredBy || {};
     d.trashed = !!d.trashed; d.suggestions = d.suggestions || [];
@@ -2756,19 +3525,25 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   /* --- templates gallery (12+) --- */
   Object.assign(TEMPLATES, {
     resume: { title: "Resume — Your Name", html: "<h1>Your Name</h1><p>Role · City · email@example.com</p><h2>Summary</h2><p></p><h2>Experience</h2><h3>Job title — Company</h3><ul><li>Achievement with a number</li></ul><h2>Skills</h2><p></p><h2>Education</h2><p></p>" },
-    invoice: { title: "Invoice", html: "<h1>Invoice</h1><p><b>Invoice #:</b> 001<br><b>Date:</b> " + new Date().toLocaleDateString() + "</p><h2>Billed to</h2><p>Client name</p><table><tbody><tr><th>Item</th><th>Qty</th><th>Amount</th></tr><tr><td>Service</td><td>1</td><td>0</td></tr></tbody></table><p><b>Total:</b> 0</p>" },
+    invoice: { title: "Invoice", html: "<h1>Invoice</h1><p><b>Invoice #:</b> 001<br><b>Date:</b> __DATE__</p><h2>Billed to</h2><p>Client name</p><table><tbody><tr><th>Item</th><th>Qty</th><th>Amount</th></tr><tr><td>Service</td><td>1</td><td>0</td></tr></tbody></table><p><b>Total:</b> 0</p>" },
     report: { title: "Report", html: "<h1>Report title</h1><h2>Executive summary</h2><p></p><h2>Findings</h2><ol><li></li></ol><h2>Recommendations</h2><ul><li></li></ul><h2>Appendix</h2><p></p>" },
     letter: { title: "Formal letter", html: "<p>Dear Sir/Madam,</p><p>I am writing to…</p><p></p><p>Yours faithfully,<br>Your Name</p>" },
     lesson: { title: "Lesson plan", html: "<h1>Lesson plan</h1><h2>Objectives</h2><ul><li></li></ul><h2>Materials</h2><p></p><h2>Activities</h2><ol><li></li></ol><h2>Assessment</h2><p></p>" },
     blog: { title: "Blog post", html: "<h1>Headline that earns the click</h1><p>Hook paragraph.</p><h2>Main point</h2><p></p><blockquote>Memorable line.</blockquote><h2>Conclusion</h2><p></p>" },
-    legal: { title: "Agreement draft", html: "<h1>Agreement</h1><p>This agreement is made between <b>Party A</b> and <b>Party B</b> on " + new Date().toLocaleDateString() + ".</p><h2>1. Scope</h2><p></p><h2>2. Payment</h2><p></p><h2>3. Termination</h2><p></p><p>Signed: __________________</p>" },
+    legal: { title: "Agreement draft", html: "<h1>Agreement</h1><p>This agreement is made between <b>Party A</b> and <b>Party B</b> on __DATE__.</p><h2>1. Scope</h2><p></p><h2>2. Payment</h2><p></p><h2>3. Termination</h2><p></p><p>Signed: __________________</p>" },
     academic: { title: "Academic essay", html: "<h1>Essay title</h1><h2>Introduction</h2><p></p><h2>Argument</h2><p></p><h2>Counter-argument</h2><p></p><h2>Conclusion</h2><p></p><h2>References</h2><ol><li></li></ol>" },
-    urduLetter: { title: "Urdu darkhwast", html: "<h1>درخواست</h1><p>بخدمت جناب پرنسپل صاحب،</p><p>مودبانہ گزارش ہے کہ…</p><p>آپ کی عین نوازش ہوگی۔</p><p>العارض<br>آپ کا نام</p>" },
-    urduMeeting: { title: "Urdu meeting notes", html: "<h1>میٹنگ نوٹس</h1><h2>حاضرین</h2><ul><li></li></ul><h2>فیصلے</h2><ul><li></li></ul><h2>اگلے اقدامات</h2><ol><li>ذمہ دار — کام — تاریخ</li></ol>" },
+    urduLetter: { title: "Urdu darkhwast", html: '<h1 dir="rtl">درخواست</h1><p dir="rtl">بخدمت جناب پرنسپل صاحب،</p><p dir="rtl">مودبانہ گزارش ہے کہ…</p><p dir="rtl">آپ کی عین نوازش ہوگی۔</p><p dir="rtl">العارض<br>آپ کا نام</p>' },
+    urduMeeting: { title: "Urdu meeting notes", html: '<h1 dir="rtl">میٹنگ نوٹس</h1><h2 dir="rtl">حاضرین</h2><ul dir="rtl"><li></li></ul><h2 dir="rtl">فیصلے</h2><ul dir="rtl"><li></li></ul><h2 dir="rtl">اگلے اقدامات</h2><ol dir="rtl"><li>ذمہ دار — کام — تاریخ</li></ol>' },
     plan: { title: "Project plan", html: "<h1>Project plan</h1><h2>Goal</h2><p></p><h2>Milestones</h2><table><tbody><tr><th>Milestone</th><th>Owner</th><th>Due</th></tr><tr><td></td><td></td><td></td></tr></tbody></table><h2>Risks</h2><ul><li></li></ul>" },
     checklist: { title: "Checklist", html: "<h1>Checklist</h1><ul><li>☐ First task</li><li>☐ Second task</li><li>☐ Third task</li></ul><h2>Notes</h2><p></p>" },
     novel: { title: "Story chapter", html: "<h1>Chapter One</h1><p>Opening line that pulls the reader in.</p><p></p><blockquote>Dialogue or a turning point.</blockquote><p></p>" }
   });
+  function makeTemplate(key) {
+    var t = TEMPLATES[key] || TEMPLATES.blank;
+    var today = new Date().toLocaleDateString(); /* date at creation time */
+    return { title: t.title.replace(/__DATE__/g, today),
+      html: t.html.replace(/__DATE__/g, today) };
+  }
   var TEMPLATE_LABELS = { blank: "Blank document", meeting: "Meeting notes", proposal: "Project proposal",
     resume: "Resume", invoice: "Invoice", report: "Report", letter: "Formal letter", lesson: "Lesson plan",
     blog: "Blog post", legal: "Agreement draft", academic: "Academic essay", urduLetter: "Urdu darkhwast",
@@ -2782,7 +3557,7 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   $("templatesBtn").addEventListener("click", function () { $("templateGallery").hidden = !$("templateGallery").hidden; });
   Array.prototype.forEach.call(document.querySelectorAll("[data-template]"), function (btn) {
     btn.addEventListener("click", function () {
-      var t = TEMPLATES[btn.getAttribute("data-template")];
+      var t = makeTemplate(btn.getAttribute("data-template"));
       createDoc(t.title, t.html); toast("Template created: " + (TEMPLATE_LABELS[btn.getAttribute("data-template")] || ""));
       document.body.classList.remove("show-sidebar");
     });
@@ -2806,6 +3581,10 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     $("pageColorSel").value = st.page || "cream";
     $("focusBtn").classList.toggle("suggesting-on", !!st.focus);
     $("readingBtn").classList.toggle("suggesting-on", !!st.reading);
+    $("focusBtn").setAttribute("aria-pressed", st.focus ? "true" : "false");
+    $("readingBtn").setAttribute("aria-pressed", st.reading ? "true" : "false");
+    $("themeBtn").setAttribute("aria-pressed", st.theme === "light" ? "true" : "false");
+    $("langBtn").setAttribute("aria-pressed", st.lang === "ur" ? "true" : "false");
     var lang = st.lang === "ur" ? "ur" : "en", t = I18N[lang];
     document.documentElement.lang = lang === "ur" ? "ur" : "en";
     document.documentElement.dir = lang === "ur" ? "rtl" : "ltr";
@@ -2847,12 +3626,28 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   });
 
   /* --- mobile drawers --- */
-  function closeDrawers() { document.body.classList.remove("show-sidebar", "show-panel"); }
+  function syncDrawers() {
+    var narrow = window.innerWidth <= 1180, phone = window.innerWidth <= 720;
+    var sidebarOpen = document.body.classList.contains("show-sidebar");
+    var panelOpen = document.body.classList.contains("show-panel");
+    var sb = $("sidebar"), pn = $("sidePanel");
+    if (sb) { if (phone && !sidebarOpen) sb.setAttribute("inert", ""); else sb.removeAttribute("inert"); }
+    if (pn) { if (narrow && !panelOpen) pn.setAttribute("inert", ""); else pn.removeAttribute("inert"); }
+    $("mobileDocsBtn").setAttribute("aria-expanded", sidebarOpen ? "true" : "false");
+    ["mobileShareBtn", "mobileCommentsBtn", "mobilePanelBtn"].forEach(function (id) {
+      $(id).setAttribute("aria-expanded", panelOpen ? "true" : "false"); });
+  }
+  function closeDrawers() {
+    document.body.classList.remove("show-sidebar", "show-panel"); syncDrawers();
+  }
+  window.addEventListener("resize", syncDrawers);
   $("mobileDocsBtn").addEventListener("click", function () {
     document.body.classList.toggle("show-sidebar"); document.body.classList.remove("show-panel");
+    syncDrawers();
   });
   function openPanel(tabName) {
     document.body.classList.add("show-panel"); document.body.classList.remove("show-sidebar");
+    syncDrawers();
     if (tabName) {
       var tab = document.querySelector('.tab[data-tab="' + tabName + '"]');
       if (tab) tab.click();
@@ -2885,34 +3680,41 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     }).join("");
     var opts = { trashOnly: view === "trash", starredOnly: view === "starred", folder: $("folderFilter").value };
     var visible = C.sortByRecent(C.filterDocs(state.docs, state.currentUserId, $("searchBox").value, opts));
-    if (view === "recent") visible = visible.slice(0, 10);
+    if (view === "recent") visible = C.sortByOpened(visible).slice(0, 10);
     function item(d) {
       var role = C.roleOf(d, state.currentUserId);
       var starred = !!(d.starredBy && d.starredBy[state.currentUserId]);
-      var badges = '<span class="badge">' + role + "</span>" +
+      var badges = '<span class="badge">' + C.escapeHtml(role || "") + "</span>" +
         (d.folder ? '<span class="badge shared">📁 ' + C.escapeHtml(d.folder) + "</span>" : "") +
         (d.tags || []).map(function (t) { return '<span class="badge shared">#' + C.escapeHtml(t) + "</span>"; }).join("") +
         (d.trashed ? '<span class="badge viewer">Trash</span>' : "");
-      return '<div class="docitem' + (d.id === state.selectedId ? " active" : "") + '" data-doc="' + d.id + '" role="button" tabindex="0">' +
+      return '<div class="docitem' + (d.id === state.selectedId ? " active" : "") + '" data-doc="' + C.escapeHtml(d.id) + '" role="button" tabindex="0" aria-label="Open ' + C.escapeHtml(d.title) + '"' + (d.id === state.selectedId ? ' aria-current="true"' : "") + '>' +
         '<div class="t" title="' + C.escapeHtml(d.title) + '">' + (starred ? "★ " : "") + C.escapeHtml(d.title) + '</div><div class="m">' + badges +
         "<span>" + fmtTime(d.updated) + "</span><span>" + C.countWords(d.html) + ' words</span></div>' +
         '<div class="doc-actions">' +
-        '<button data-star="' + d.id + '">' + (starred ? "★ Starred" : "☆ Star") + "</button>" +
-        '<button data-duplicate="' + d.id + '">Duplicate</button>' +
-        (d.trashed && d.ownerId === state.currentUserId ? '<button data-restore-doc="' + d.id + '">Restore</button>' : "") +
+        '<button data-star="' + C.escapeHtml(d.id) + '">' + (starred ? "★ Starred" : "☆ Star") + "</button>" +
+        (C.canDuplicate(d, state.currentUserId) ? '<button data-duplicate="' + C.escapeHtml(d.id) + '">Duplicate</button>' : "") +
+        (d.trashed && d.ownerId === state.currentUserId ? '<button data-restore-doc="' + C.escapeHtml(d.id) + '">Restore</button>' : "") +
         "</div></div>";
     }
     var owned = visible.filter(function (d) { return d.ownerId === state.currentUserId; });
     var shared = visible.filter(function (d) { return d.ownerId !== state.currentUserId; });
     var query = $("searchBox").value.trim();
     $("ownedList").innerHTML = owned.length ? owned.map(item).join("")
-      : '<div class="empty">' + C.escapeHtml(C.emptyStateMessage("owned", query, view)) + "</div>";
+      : '<div class="empty">' + C.escapeHtml(C.emptyStateMessage("owned", query, view, $("folderFilter").value)) + "</div>";
     $("sharedList").innerHTML = shared.length ? shared.map(item).join("")
-      : '<div class="empty">' + C.escapeHtml(C.emptyStateMessage("shared", query, view)) + "</div>";
+      : '<div class="empty">' + C.escapeHtml(C.emptyStateMessage("shared", query, view, $("folderFilter").value)) + "</div>";
     Array.prototype.forEach.call(document.querySelectorAll("[data-doc]"), function (el) {
       el.addEventListener("click", function (e) {
         if (e.target.closest("button")) return;
         selectDoc(el.getAttribute("data-doc")); closeDrawers();
+      });
+      el.addEventListener("keydown", function (e) {
+        if (e.target !== el) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          selectDoc(el.getAttribute("data-doc")); closeDrawers();
+        }
       });
     });
     Array.prototype.forEach.call(document.querySelectorAll("[data-star]"), function (el) {
@@ -2941,12 +3743,15 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   }
   function duplicateById(id) {
     var d = state.docs.filter(function (x) { return x.id === id; })[0]; if (!d) return;
+    if (!C.canDuplicate(d, state.currentUserId))
+      return toast("Viewers and commenters cannot duplicate this document. Ask the owner for editor access.", true);
     var copy = C.duplicateDoc(d, uid(), Date.now(), state.currentUserId);
+    if (!copy) return toast("You cannot duplicate this document.", true);
     state.docs.unshift(copy); state.selectedId = copy.id;
     persist(); renderAll(); closeDrawers(); toast("Duplicated as “" + copy.title + "”.");
   }
-  $("viewFilter").addEventListener("change", renderLists);
-  $("folderFilter").addEventListener("change", renderLists);
+  $("viewFilter").addEventListener("change", function () { renderLists(); });
+  $("folderFilter").addEventListener("change", function () { renderLists(); });
   $("applyOrgBtn").addEventListener("click", function () {
     var d = doc(); if (!d) return;
     if (!C.canEdit(d, state.currentUserId)) return toast("You need editor access to organise this document.", true);
@@ -2963,6 +3768,7 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     var starred = !!(d.starredBy && d.starredBy[state.currentUserId]);
     $("starBtn").textContent = starred ? "★ Starred" : "☆ Star";
     $("starBtn").classList.toggle("star-on", starred);
+    $("duplicateBtn").disabled = !C.canDuplicate(d, state.currentUserId);
     $("deleteBtn").textContent = d.trashed ? "Delete forever" : "Move to trash";
     $("folderInput").value = d.folder || "";
     $("tagInput").value = (d.tags || []).join(", ");
@@ -2979,14 +3785,15 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
       : "";
     $("insightList").innerHTML =
       '<div class="card"><b>Readability</b><div class="small">' +
-      (r.words ? r.score + "/100 — " + r.label + " (Flesch estimate)" : "No text yet") + "</div></div>" +
+      (r.words ? r.score + "/100 — " + r.label + " (Flesch estimate)" +
+        (r.note ? ". " + r.note : "") : "No text yet") + "</div></div>" +
       '<div class="card"><b>Reading / speaking</b><div class="small">' + C.readingTimeMin(r.words) +
       " min reading · " + r.speakingMin + " min speaking · " + r.words + " words · " + r.sentences + " sentences</div></div>" +
       '<div class="card"><b>Access</b><div class="small">Mode: ' + C.escapeHtml(d.accessMode || "private") +
       " · Your role: " + C.escapeHtml(C.roleOf(d, state.currentUserId) || "none") + "</div></div>";
     var toc = C.extractToc($("editor").innerHTML || d.html);
-    $("tocList").innerHTML = toc.length ? toc.map(function (h, i) {
-      return '<button class="toc-item" data-toc="' + i + '" style="padding-left:' + (9 + (h.level - 1) * 16) + 'px">' +
+    $("tocList").innerHTML = toc.length ? toc.map(function (h) {
+      return '<button class="toc-item" data-toc="' + (h.index != null ? h.index : 0) + '" style="padding-left:' + (9 + (h.level - 1) * 16) + 'px">' +
         C.escapeHtml(h.text) + "</button>";
     }).join("") : '<div class="empty">Add headings (H1–H3) and the contents list builds itself.</div>';
     Array.prototype.forEach.call(document.querySelectorAll("[data-toc]"), function (btn) {
@@ -3035,6 +3842,9 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     });
     Array.prototype.forEach.call(document.querySelectorAll("[data-delcomment]"), function (el) {
       el.addEventListener("click", function () {
+        var cm = d.comments[+el.getAttribute("data-delcomment")];
+        if (!C.canComment(d, state.currentUserId) || !cm || cm.authorId !== state.currentUserId)
+          return toast("Viewers cannot delete comments.", true);
         d.comments.splice(+el.getAttribute("data-delcomment"), 1);
         logActivity(d, me().short + " deleted a comment");
         persist(); renderComments(); renderAccess();
@@ -3044,12 +3854,15 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   function updateCommentCounter() {
     var len = $("commentText").value.length;
     $("commentCounter").textContent = len + " / " + C.COMMENT_MAX +
-      (len > C.COMMENT_MAX - 100 ? " — almost at the limit" : "");
+      (len > C.COMMENT_MAX ? " — over the limit, shorten it to post" :
+       len > C.COMMENT_MAX - 100 ? " — almost at the limit" : "");
     $("commentCounter").classList.toggle("warn", len > C.COMMENT_MAX - 100);
   }
   $("commentText").addEventListener("input", updateCommentCounter);
   $("suggestText").addEventListener("input", function () {
-    $("suggestCounter").textContent = this.value.length + " / 2000";
+    $("suggestCounter").textContent = this.value.length + " / 2000" +
+      (this.value.length > 2000 ? " — over the limit" : "");
+    $("suggestCounter").classList.toggle("warn", this.value.length > 1900);
   });
 
   /* --- versions: named, author, diff --- */
@@ -3070,6 +3883,7 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     if (versions.length) { $("diffA").value = String(versions.length - 1); $("diffB").value = "current"; }
     Array.prototype.forEach.call(document.querySelectorAll("[data-restore]"), function (el) {
       el.addEventListener("click", function () {
+        flushSave(); d.html = C.sanitizeHtml($("editor").innerHTML);
         d._snapshotAuthor = state.currentUserId;
         var res = C.restoreVersion(d, +el.getAttribute("data-restore"), Date.now());
         if (!res.ok) return toast(res.error, true);
@@ -3086,11 +3900,17 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     var d = doc(); if (!d) return;
     function htmlOf(v) { return v === "current" ? $("editor").innerHTML : (d.versions[+v] || {}).html || ""; }
     var diff = C.diffTexts(htmlOf($("diffA").value), htmlOf($("diffB").value));
+    function titleOf(v) { return v === "current" ? d.title : (d.versions[+v] || {}).title || ""; }
+    var titleNote = titleOf($("diffA").value) !== titleOf($("diffB").value)
+      ? '<div class="diff-del">− Title: ' + C.escapeHtml(titleOf($("diffA").value)) + "</div>" +
+        '<div class="diff-add">+ Title: ' + C.escapeHtml(titleOf($("diffB").value)) + "</div>" : "";
     $("diffOut").innerHTML =
-      '<p class="hint">' + diff.added.length + " added line(s), " + diff.removed.length + " removed, " + diff.unchanged + " unchanged.</p>" +
+      '<p class="hint">' + diff.added.length + " added line(s), " + diff.removed.length + " removed, " + diff.unchanged + " unchanged." +
+      (diff.reordered ? " Lines were reordered (same text, different order)." : "") + "</p>" + titleNote +
       diff.added.map(function (l) { return '<div class="diff-add">+ ' + C.escapeHtml(l) + "</div>"; }).join("") +
       diff.removed.map(function (l) { return '<div class="diff-del">− ' + C.escapeHtml(l) + "</div>"; }).join("") +
-      (!diff.added.length && !diff.removed.length ? '<div class="empty">No text differences between these versions.</div>' : "");
+      (!diff.added.length && !diff.removed.length && !titleNote && !diff.reordered
+        ? '<div class="empty">No text differences between these versions.</div>' : "");
   });
 
   /* --- suggestions --- */
@@ -3101,12 +3921,12 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     $("suggestText").disabled = !canC;
     $("suggestionList").innerHTML = (d.suggestions || []).length ? d.suggestions.map(function (sg) {
       var name = sg.authorName || userById(sg.authorId).name;
-      return '<div class="card"><b>' + C.escapeHtml(name) + '</b> <span class="small">' + fmtTime(sg.ts) + " · " + sg.status + "</span>" +
+      return '<div class="card"><b>' + C.escapeHtml(name) + '</b> <span class="small">' + fmtTime(sg.ts) + " · " + C.escapeHtml(sg.status) + "</span>" +
         '<div class="diff-del">− ' + C.escapeHtml(sg.original) + "</div>" +
         '<div class="diff-add">+ ' + C.escapeHtml(sg.proposed) + "</div>" +
         (sg.status === "pending" && canE
-          ? '<div style="display:flex;gap:6px;margin-top:8px"><button class="btn small primary" data-accept-sg="' + sg.id + '">Accept</button>' +
-            '<button class="btn small danger" data-reject-sg="' + sg.id + '">Reject</button></div>'
+          ? '<div style="display:flex;gap:6px;margin-top:8px"><button class="btn small primary" data-accept-sg="' + C.escapeHtml(sg.id) + '">Accept</button>' +
+            '<button class="btn small danger" data-reject-sg="' + C.escapeHtml(sg.id) + '">Reject</button></div>'
           : sg.status === "pending" ? '<p class="hint">Waiting for the owner or an editor.</p>' : "") +
         "</div>";
     }).join("") : '<div class="empty">No suggestions yet.</div>';
@@ -3139,6 +3959,7 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     if (!C.canComment(d, state.currentUserId)) return toast("Viewers cannot suggest changes.", true);
     suggestingMode = !suggestingMode;
     $("suggestModeBtn").classList.toggle("suggesting-on", suggestingMode);
+    $("suggestModeBtn").setAttribute("aria-pressed", suggestingMode ? "true" : "false");
     captureQuote();
     if (pendingQuote) { $("suggestOriginal").hidden = false; $("suggestOriginal").textContent = "“" + pendingQuote + "”"; }
     if (suggestingMode) {
@@ -3175,6 +3996,7 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
 
   /* --- activity: edits + exports --- */
   $("editor").addEventListener("input", function () {
+    if ($("findBar").classList.contains("open")) updateFindCount();
     var d = doc(); if (!d || !C.canEdit(d, state.currentUserId)) return;
     d._snapshotAuthor = state.currentUserId;
     var now = Date.now();
@@ -3201,6 +4023,7 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) return toast("Voice typing is not supported in this browser — try Chrome. Nothing was recorded.", true);
     if (recognition) { recognition.stop(); return; }
+    $("voiceBtn").setAttribute("aria-pressed", "true");
     recognition = new SR();
     recognition.lang = $("voiceLang").value;
     recognition.interimResults = true; recognition.continuous = true;
@@ -3211,18 +4034,28 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
       $("typing").textContent = "🎙 Listening (" + recognition.lang + ")… tap Voice again to stop.";
     };
     recognition.onerror = function (e) {
-      toast("Voice typing stopped: " + (e.error || "microphone unavailable") + ". Check microphone permission.", true);
+      var reasons = { "not-allowed": "microphone permission was denied — allow it in the browser site settings",
+        "service-not-allowed": "the browser speech service is blocked",
+        "no-speech": "no speech was heard — try again closer to the microphone",
+        "audio-capture": "no microphone was found",
+        "network": "the speech service needs a network connection in this browser",
+        "aborted": "voice typing was stopped" };
+      toast("Voice typing stopped: " + (reasons[e.error] || (e.error || "microphone unavailable")) + ".", true);
     };
     recognition.onend = function () {
-      $("voiceBtn").classList.remove("voice-on"); $("typing").textContent = "";
+      $("voiceBtn").classList.remove("voice-on");
+      $("voiceBtn").setAttribute("aria-pressed", "false"); $("typing").textContent = "";
       if (finalText.trim()) {
-        insertHtmlAtCaret(C.escapeHtml(finalText.trim()) + " ");
+        var rtl = /^ur/.test(recognition.lang || "");
+        insertHtmlAtCaret(rtl ? '<span dir="rtl">' + C.escapeHtml(finalText.trim()) + "</span> "
+          : C.escapeHtml(finalText.trim()) + " ");
         logActivity(doc(), me().short + " added text by voice typing");
         persist(); toast("Voice text inserted — please proofread it.");
       }
       recognition = null;
     };
     saveSelection();
+    toast("Listening… note: some browsers send audio to their own speech service to transcribe.");
     try { recognition.start(); $("voiceBtn").classList.add("voice-on"); }
     catch (e) { recognition = null; toast("Could not start voice typing in this browser.", true); }
   });
@@ -3236,7 +4069,8 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
       r.disabled = !C.canShare(d, state.currentUserId);
     });
     $("linkRole").value = d.linkRole || "viewer";
-    $("copyLinkBtn").disabled = mode === "private";
+    $("copyLinkBtn").disabled = mode === "private" || !C.canShare(d, state.currentUserId);
+    $("linkRole").disabled = !C.canShare(d, state.currentUserId);
     $("accessModeNote").textContent =
       mode === "private" ? "Private: only the owner can open this document here, and no new share link can be copied." :
       mode === "people" ? "Only the selected people below are intended to open the link, each with their listed role." :
@@ -3272,7 +4106,8 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     });
   });
   $("linkRole").addEventListener("change", function () {
-    var d = doc(); if (!d || !C.canShare(d, state.currentUserId)) return;
+    var d = doc(); if (!d) return;
+    if (!C.canShare(d, state.currentUserId)) { renderSharingModes(); return toast("Only the owner can change the link role.", true); }
     d.linkRole = this.value; persist();
   });
   $("addPersonBtn").addEventListener("click", function () {
@@ -3300,9 +4135,14 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   /* --- cloud-free sync: tabs, sync file, WebRTC --- */
   var tabId = uid(), tabPeers = {}, applyingRemote = false, syncChannel = null;
   state.tombstones = state.tombstones || [];
-  function syncPayload() {
-    var bundle = C.buildSyncBundle(state.docs, state.users, Date.now());
-    bundle.tombstones = state.tombstones;
+  function syncPayload(forPeer) {
+    /* WebRTC peer gets ONLY documents visible to the acting user — never
+       other people's private docs that share this browser. Same-browser
+       tabs share one local state, so tab sync carries the full state. */
+    var docs = forPeer
+      ? C.filterDocs(state.docs, state.currentUserId, "", { includeTrash: true })
+      : state.docs;
+    var bundle = C.buildSyncBundle(docs, state.users, Date.now(), state.tombstones);
     return { type: "state", tabId: tabId, ts: Date.now(), bundle: bundle };
   }
   function applySyncBundle(bundle, sourceLabel) {
@@ -3313,9 +4153,9 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     });
     var merged = C.mergeDocs(state.docs, parsed.bundle.docs);
     state.docs = merged.docs;
-    var incomingTombstones = (bundle && bundle.tombstones) || [];
+    var incomingTombstones = parsed.bundle.tombstones || [];
+    state.tombstones = C.cleanTombstones(state.tombstones);
     incomingTombstones.forEach(function (t) {
-      if (!t || !t.id) return;
       if (!state.tombstones.some(function (x) { return x.id === t.id; })) state.tombstones.push(t);
       state.docs = state.docs.filter(function (d) { return !(d.id === t.id && (d.updated || 0) <= (t.deletedAt || 0)); });
     });
@@ -3371,12 +4211,14 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     if (event.key !== KEY || !event.newValue || applyingRemote) return;
     try {
       var remote = JSON.parse(event.newValue);
-      if (remote && remote.docs) applySyncBundle(C.buildSyncBundle(remote.docs, remote.users, Date.now()), "storage");
+      if (remote && remote.docs) applySyncBundle(
+        C.buildSyncBundle(remote.docs, remote.users, Date.now(), remote.tombstones), "storage");
     } catch (e) {}
   });
   $("exportSyncBtn").addEventListener("click", function () {
+    flushSave();
     var visible = C.filterDocs(state.docs, state.currentUserId, "", { includeTrash: true });
-    var bundle = C.buildSyncBundle(visible, state.users, Date.now()); bundle.tombstones = state.tombstones || [];
+    var bundle = C.buildSyncBundle(visible, state.users, Date.now(), state.tombstones || []);
     var blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "ajaia-docs-sync.json";
@@ -3396,8 +4238,11 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     reader.onload = function () {
       var res = applySyncBundle(String(reader.result || ""), "file");
       if (!res.ok) return toast(res.error, true);
+      var syncSaved = persist();
       broadcastSync();
-      toast("Sync imported: " + res.added + " added, " + res.updated + " updated, " + res.skipped + " already newer here.");
+      toast(syncSaved
+        ? "Sync imported: " + res.added + " added, " + res.updated + " updated, " + res.skipped + " already newer here."
+        : "Sync opened but could NOT be saved — storage is full.", !syncSaved);
     };
     reader.readAsText(file);
   });
@@ -3437,7 +4282,7 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     if (!peerChannel || peerChannel.readyState !== "open") return;
     clearTimeout(peerSendTimer);
     peerSendTimer = setTimeout(function () {
-      try { peerChannel.send(JSON.stringify(syncPayload())); } catch (e) {}
+      try { peerChannel.send(JSON.stringify(syncPayload(true))); } catch (e) {}
     }, now ? 0 : 400);
   }
   function waitIce(pc) {
@@ -3486,8 +4331,12 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   });
   $("rtcCopyBtn").addEventListener("click", function () {
     if (!$("rtcCode").value) return toast("Create a code first.", true);
-    if (navigator.clipboard) navigator.clipboard.writeText($("rtcCode").value);
-    $("rtcCode").select(); toast("Code copied — send it to the other device.");
+    $("rtcCode").select();
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText($("rtcCode").value).then(
+        function () { toast("Code copied — send it to the other device."); },
+        function () { toast("Copy failed — code is selected, press Ctrl+C.", true); });
+    else toast("Code selected — press Ctrl+C to copy it.", true);
   });
   renderSyncStatus();
   applySettings();
@@ -3509,16 +4358,19 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   }
   /* exports TXT / HTML / DOCX */
   $("exportTxtBtn").addEventListener("click", function () {
+    flushSave(); /* export includes the last typed characters */
     var d = doc(); if (!d) return;
     downloadBlob(new Blob([C.htmlToText(d.title, d.html)], { type: "text/plain" }), fileSlug(d) + ".txt");
     toast("Exported as plain text.");
   });
   $("exportHtmlBtn").addEventListener("click", function () {
+    flushSave(); /* export includes the last typed characters */
     var d = doc(); if (!d) return;
     downloadBlob(new Blob([C.buildStandaloneHtml(d.title, d.html)], { type: "text/html" }), fileSlug(d) + ".html");
     toast("Exported as standalone HTML.");
   });
   $("exportDocxBtn").addEventListener("click", function () {
+    flushSave(); /* export includes the last typed characters */
     var d = doc(); if (!d) return;
     downloadBlob(new Blob([C.buildDocx(d.title, d.html)],
       { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), fileSlug(d) + ".docx");
@@ -3532,10 +4384,10 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   });
   /* insert code block / rule */
   $("insertCodeBtn").addEventListener("click", function () {
-    insertHtmlAtCaret("<pre><code>// code</code></pre><p></p>"); toast("Code block inserted.");
+    if (insertHtmlAtCaret("<pre><code>// code</code></pre><p></p>")) toast("Code block inserted.");
   });
   $("insertHrBtn").addEventListener("click", function () {
-    insertHtmlAtCaret("<hr><p></p>"); toast("Horizontal rule inserted.");
+    if (insertHtmlAtCaret("<hr><p></p>")) toast("Horizontal rule inserted.");
   });
   /* markdown shortcuts + typed URL linkify */
   $("editor").addEventListener("input", function () {
@@ -3544,6 +4396,9 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     var sel = window.getSelection();
     if (!sel || !sel.anchorNode || sel.anchorNode.nodeType !== 3 || !$("editor").contains(sel.anchorNode)) return;
     var node = sel.anchorNode, offset = sel.anchorOffset;
+    /* No markdown conversion inside code blocks or existing links. */
+    var host = node.parentElement;
+    if (host && host.closest && host.closest("pre,code,a")) return;
     var before = node.textContent.slice(0, offset);
     var block = caretBlock();
     var blockText = block ? block.textContent : "";
@@ -3566,7 +4421,8 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     }
     if (sc.type === "link") {
       deleteChars(sc.matchLength);
-      insertHtmlAtCaret('<a href="' + C.escapeHtml(sc.url) + '">' + C.escapeHtml(sc.url) + "</a> ");
+      insertHtmlAtCaret('<a href="' + C.escapeHtml(sc.url) + '">' + C.escapeHtml(sc.url) + "</a>" +
+        C.escapeHtml(sc.suffix || "") + " ");
       queueSave(); return;
     }
     var tag = sc.type === "bold" ? "b" : sc.type === "strike" ? "s" : "code";
@@ -3574,12 +4430,17 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     insertHtmlAtCaret("<" + tag + ">" + C.escapeHtml(sc.text) + "</" + tag + ">");
     queueSave();
   });
-  /* full backup / restore */
+  /* backup (owned docs only) / restore */
   $("backupExportBtn").addEventListener("click", function () {
-    var backup = C.buildBackup(state, Date.now());
+    flushSave();
+    var backup = C.buildBackup(state, Date.now(), state.currentUserId);
+    if (!window.confirm("Export backup of the " + backup.docs.length +
+        " document(s) YOU own as " + me().name + "? Documents owned by other people " +
+        "in this browser are NOT included. The file contains full document text — keep it private."))
+      return;
     downloadBlob(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }),
-      "ajaia-docs-full-backup.json");
-    toast("Full backup exported: " + backup.docs.length + " document(s), comments, shares and snapshots included.");
+      "ajaia-docs-backup.json");
+    toast("Backup exported: " + backup.docs.length + " owned document(s), comments, shares and snapshots included.");
   });
   $("backupRestoreBtn").addEventListener("click", function () { $("backupFileInput").click(); });
   $("backupFileInput").addEventListener("change", function () {
@@ -3592,7 +4453,7 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
       var res = C.parseBackup(String(reader.result || ""));
       if (!res.ok) return toast(res.error, true);
       var b = res.backup;
-      if (!window.confirm("Restore full backup (" + b.docs.length + " documents)? This replaces the documents currently in this browser. Export a backup first if you need them."))
+      if (!window.confirm("Restore backup (" + b.docs.length + " documents owned by the exporting user)? WARNING: this REPLACES all documents currently in this browser, including other people's. Export your own backup first if you need them."))
         return;
       state.docs = b.docs; state.users = b.users;
       state.settings = Object.assign({}, state.settings, b.settings || {});
@@ -3606,8 +4467,12 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
         d.accessMode = d.accessMode || "private"; d.linkRole = d.linkRole || "viewer";
         lastSeenSync[d.id] = C.docFingerprint(d);
       });
-      ensureSelection(); persist(); renderAll(); applySettings(); renderNotifications();
-      toast("Backup restored: " + b.docs.length + " document(s) with comments, shares and snapshots.");
+      ensureSelection();
+      var restoredOk = persist();
+      renderAll(); applySettings(); applySpellcheck(); renderNotifications();
+      toast(restoredOk
+        ? "Backup restored: " + b.docs.length + " document(s) with comments, shares and snapshots."
+        : "Backup opened but could NOT be saved — storage is full. Export documents to keep them safe.", !restoredOk);
     };
     reader.readAsText(file);
   });
@@ -3630,7 +4495,7 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   var origLogActivity = logActivity;
   logActivity = function (d, text) {
     origLogActivity(d, text);
-    if (!d || !/(shared|comment|replied|suggested|revoked|access|transferred|resolved|reopened)/i.test(text)) return;
+    if (!d || !/(shared|comment|replied|suggest|accepted|rejected|revoked|access|transferred|resolved|reopened|restored|duplicated)/i.test(text)) return;
     var recipients = [d.ownerId].concat(Object.keys(d.shares || {}))
       .filter(function (id, idx, arr) { return id !== state.currentUserId && arr.indexOf(id) === idx; });
     recipients.forEach(function (id) {
@@ -3651,6 +4516,9 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     toast(this.checked ? "Spellcheck on." : "Spellcheck off.");
   });
   $("settingsThemeBtn").addEventListener("click", function () { $("themeBtn").click(); });
+  $("settingsFocusBtn").addEventListener("click", function () { $("focusBtn").click(); });
+  $("settingsReadingBtn").addEventListener("click", function () { $("readingBtn").click(); });
+  $("settingsLangBtn").addEventListener("click", function () { $("langBtn").click(); });
   applySpellcheck(); renderNotifications();
   /* comment replies + anchor scroll/flash (extends renderComments) */
   var origRenderComments = renderComments;
@@ -3675,7 +4543,7 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
           '</b> <span class="small">' + fmtTime(r.ts) + '</span><div style="overflow-wrap:anywhere">' +
           C.escapeHtml(r.text) + "</div></div>";
       }).join("") + (C.canComment(d, state.currentUserId)
-        ? '<div class="reply-row"><input type="text" maxlength="2000" placeholder="Reply…" aria-label="Reply to comment">' +
+        ? '<div class="reply-row"><input type="text" placeholder="Reply… (max 2000 characters)" aria-label="Reply to comment">' +
           '<button class="btn small">Reply</button></div>' : "");
       card.appendChild(holder);
       var btn = holder.querySelector("button"), input = holder.querySelector("input");
@@ -3708,6 +4576,17 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
   var origApplySyncBundle = applySyncBundle;
   applySyncBundle = function (bundle, sourceLabel) {
     var parsed = C.parseSyncBundle(bundle);
+    /* Unsaved typing counts as a local change: fold the live editor into
+       the selected doc before conflict detection, and remember it so the
+       merge cannot silently wipe what is on screen. */
+    var unsaved = null, sel = doc();
+    if (sel && document.activeElement === $("editor") && C.canEdit(sel, state.currentUserId)) {
+      var liveHtml = C.sanitizeHtml($("editor").innerHTML);
+      if (liveHtml !== sel.html) {
+        unsaved = { id: sel.id, html: liveHtml };
+        sel.html = liveHtml; sel._localDirty = true; sel._localDirtyAt = Date.now();
+      }
+    }
     if (parsed.ok) {
       var conflicts = C.detectConflicts(state.docs, parsed.bundle.docs, lastSeenSync);
       if (conflicts.length) {
@@ -3716,6 +4595,13 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
         var banner = $("conflictBanner");
         banner.textContent = "⚠ Sync conflict on “" + conflicts.map(function (c) { return c.title; }).join("”, “") +
           "”: both tabs changed it. Nothing was lost — this tab's version is saved in History as a “Recovered conflict copy”, and the newer synced version is shown.";
+        banner.innerHTML = "";
+        var bSpan = document.createElement("span");
+        bSpan.textContent = banner.textContent + " ";
+        var bBtn = document.createElement("button");
+        bBtn.className = "btn small"; bBtn.textContent = "Dismiss";
+        bBtn.addEventListener("click", function () { banner.classList.remove("show"); });
+        banner.appendChild(bSpan); banner.appendChild(bBtn);
         banner.classList.add("show");
         toast("Sync conflict — both versions kept. See History for the recovered copy.", true);
         conflicts.forEach(function (c) {
@@ -3725,7 +4611,17 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
       }
     }
     var res = origApplySyncBundle(bundle, sourceLabel);
-    state.docs.forEach(function (d) { lastSeenSync[d.id] = C.docFingerprint(d); d._localDirty = false; });
+    if (unsaved && state.selectedId === unsaved.id) {
+      /* Keep typing on screen; the synced version is in the doc/history and
+         the recovered copy preserves this text — autosave then persists it. */
+      $("editor").innerHTML = unsaved.html;
+      queueSave();
+    }
+    state.docs.forEach(function (d) {
+      if (!unsaved || d.id !== unsaved.id) {
+        lastSeenSync[d.id] = C.docFingerprint(d); d._localDirty = false;
+      }
+    });
     renderNotifications();
     return res;
   };
@@ -3754,7 +4650,11 @@ body[data-page="dark"] #editor .doc-title{color:#f5efe0}
     return d;
   };
 
-  ensureSelection(); persist(); renderAll(); applySettings(); renderSyncStatus();
+  Array.prototype.forEach.call(document.querySelectorAll("#toolbar button"), function (b) {
+    if (!b.getAttribute("aria-label") && b.title) b.setAttribute("aria-label", b.title);
+  });
+  ensureSelection(); persist(); renderAll(); applySettings(); renderSyncStatus(); syncDrawers();
+  importShareLink(); /* opening a #share= link imports it on first load */
 })();
 </script>
 </body>

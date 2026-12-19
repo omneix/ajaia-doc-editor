@@ -2,9 +2,9 @@
 
 A lightweight local-first document editor (inspired by Google Docs, intentionally
 not a clone) built for the Ajaia assessment. Documents are stored **only in
-this browser** unless you export a full backup, a sync file, or a share link.
+this browser** unless you export a backup of your own documents, a sync file, or a share link.
 **One self-contained `index.html`** — no build step, no dependencies, no paid
-services, works offline. Open the file in any modern browser, or serve the folder
+services. Editing an already-open document works without a server; offline *opening* is not claimed (no service worker can register from a single file). Open the file in any modern browser, or serve the folder
 with any static host.
 
 **Live URL:** https://omneix.github.io/ajaia-doc-editor/
@@ -20,7 +20,7 @@ with any static host.
 node test.mjs
 ```
 
-56 automated tests cover the pure core logic (permissions, sharing rules,
+73 automated tests cover the pure core logic (permissions, sharing rules,
 import/export conversion, sanitisation, version restore, validation). The test
 extracts the core script from `index.html`, so it tests the exact code that ships.
 
@@ -50,7 +50,7 @@ person's point of view:
 - **Voice typing** via the browser Web Speech API (English / اردو choice;
   support and microphone permission vary by browser — the UI says so)
 - Rich text: bold, italic, underline, strikethrough, **Title, Subtitle,
-  Heading 1–6**, quote, 8 font families (incl. Noto Nastaliq Urdu / Naskh
+  Heading 1–6**, quote, 9 font families (incl. Noto Nastaliq Urdu / Naskh
   Arabic system stacks), named sizes (Small/Normal/Large/Huge) **plus point
   sizes 8–48 pt**, line spacing (1.0 / 1.15 / 1.5 / 2.0), text colour +
   highlight (explicit Apply buttons, so confirming the picker with the
@@ -62,7 +62,7 @@ person's point of view:
   the caret, so a heading can always be converted back to Paragraph;
   pressing Enter at the end/middle of a heading or quote starts a normal
   Paragraph (Google Docs behaviour). Ctrl+A selects only the document and
-  paste inserts plain text at the cursor
+  rich paste is allowlist-sanitised (formatting kept, scripts/handlers stripped) and plain paste inserts plain text at the cursor
 - Insert **tables**, **links** (insert + edit), **images** (upload ≤ 2 MB
   embedded as data URI, or by URL), **code blocks** and **horizontal rules**;
   long URLs wrap inside the page. **Markdown shortcuts** convert as you type
@@ -75,7 +75,7 @@ person's point of view:
   (extractive summary + rule-based rewriting) — no external AI API, no key,
   nothing leaves the browser, and it is labelled honestly as such
 - Undo/redo, keyboard shortcuts (Ctrl+S snapshot, Ctrl+K search,
-  Ctrl+Shift+N new document, Ctrl+B/I/U)
+  Alt+N new document, Ctrl+B/I/U)
 - Autosave with visible save state; word count (formatting-proof) + reading time
 
 **File handling**
@@ -133,9 +133,10 @@ person's point of view:
   score (Flesch estimate), reading + speaking time
 - Honest **local-storage usage meter** (this browser only, ~5 MB typical quota)
 - Print/PDF output is **document only** (no app metadata, headers or status lines)
-- **Full backup / restore:** one JSON file with every document, comment,
-  share, snapshot, user and setting; restore replaces browser state after
-  confirmation. **Cross-tab conflicts** show a banner and keep this tab's
+- **Backup / restore:** one JSON file with the documents the **acting user owns**
+  (other people's documents in the same browser are never included), their
+  comments, shares, snapshots and settings; restore replaces browser state
+  after a warning confirmation. **Cross-tab conflicts** show a banner and keep this tab's
   version in History as a recovered copy — never a silent overwrite
 - **Notifications** (shares/comments/replies/suggestions/revokes/conflicts,
   unread count) and a **Settings** surface (spellcheck toggle, theme);
@@ -159,7 +160,7 @@ person's point of view:
   today without a server: live same-browser tab sync, hash-encoded share
   links, sync-file export/import, and manual-code WebRTC device-to-device
   sync. Very large documents make very long links, and clearing browser
-  data deletes local documents — export a **full backup** to keep them.
+  data deletes local documents — export a **backup of your own documents** to keep them.
 - Link-based access is **not account verification** (see Sharing above);
   an “owner” entry on the selected-people list is capped at editor when
   claimed through a link, because identity cannot be proven without accounts.
@@ -174,7 +175,7 @@ person's point of view:
 The editor deliberately matches the candidate's own CV branding, so the
 product, the resume and the portfolio read as one identity. Implemented
 entirely in the single file (embedded company logo, system font stacks, CSS custom
-properties — still zero external requests):
+properties — no external scripts/styles; only user-initiated WebRTC STUN discovery, browser voice recognition (some browsers send audio to their own speech service to transcribe), or an image URL you insert / a shared document contains can touch the network):
 
 - **Brand identity:** the official AJAIA company logo (white wordmark on a
   dark-ink plate with a gold border) beside the AJAIA Docs serif wordmark
@@ -183,7 +184,7 @@ properties — still zero external requests):
 - **Logo source:** the AJAIA logo is the company's own header logo from
   [ajaia.ai](https://ajaia.ai), used for this assessment submission because
   Ajaia set the assignment task; it is embedded inline as a base64 data URI
-  so the app still works offline with zero external requests. All rights in
+  so the logo needs no network request. All rights in
   the logo remain Ajaia's.
 - **Colour scheme (exact CV tokens):** dark ink surfaces (`#100e0c`,
   `#131110`), cream paper (`#f5efe0` text on ink, `#faf8f3` document canvas),
@@ -194,8 +195,8 @@ properties — still zero external requests):
   for UI text; serif document body on the cream canvas for an editorial,
   printed-paper feel.
 - **Layout & accessibility:** glass panels on ink, layered shadows, grouped
-  toolbar clusters, presence avatars, comments/history cards and a status bar;
+  toolbar clusters, access avatars (not live presence), comments/history cards and a status bar;
   micro-interactions with `prefers-reduced-motion` support; visible gold focus
   rings and ARIA labelling.
 
-See `VERIFICATION.md` for the 30-problem fix/verification table (56/56 tests).
+See `VERIFICATION.md` for the 30-problem fix/verification table (76/76 tests).
