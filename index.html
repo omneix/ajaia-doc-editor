@@ -138,7 +138,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--gold-2);box-shadow:0 
 .meta{max-width:880px;margin:0 auto 14px;color:var(--muted);font-size:12.5px;font-weight:600;display:flex;gap:14px;flex-wrap:wrap;align-items:center;padding:0 4px}
 .saved{color:var(--ok);font-weight:800}.saving{color:var(--warn);font-weight:800}
 .toolbar{max-width:880px;margin:0 auto 20px;border-radius:16px;padding:8px;display:flex;gap:3px;flex-wrap:wrap;align-items:center;
-  position:sticky;top:0;z-index:4;border:1px solid var(--line-strong);
+  position:static;border:1px solid var(--line-strong);
   background:linear-gradient(180deg,rgba(34,30,25,.94),rgba(26,23,20,.92));
   backdrop-filter:blur(16px) saturate(1.5);box-shadow:var(--shadow-lg),inset 0 1px 0 rgba(255,255,255,.09)}
 .tgroup{display:flex;align-items:center;gap:3px;padding:2px;border-radius:11px;background:rgba(255,255,255,.025)}
@@ -679,6 +679,18 @@ body.focus-mode .paper{max-width:980px}
   .main{border:0!important;border-radius:0!important;background:#fff!important;padding:0!important}
   .paper{box-shadow:none!important;border-radius:0!important;padding:20px!important}
   .meta>span{border:0!important;background:none!important;padding:0!important}
+}
+/* Toolbar/document separation: toolbar stays in normal flow above the
+   document; only the paper scrolls, so text never slides under it. */
+.main{display:flex;flex-direction:column;overflow:hidden;min-height:0;padding-bottom:26px}
+.main>.dochead,.main>.meta,.main>.readonly-note,.main>.toolbar,
+.main>.findbar,.main>.recovery-banner,.main>.conflict-banner{flex:0 0 auto;width:100%}
+.toolbar{position:static;top:auto;z-index:auto}
+.main>.paper{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+@media(max-width:720px){.main{padding-bottom:16px}}
+@media print{
+  .main{display:block;overflow:visible}
+  .main>.paper{overflow:visible;min-height:0}
 }
 </style>
 </head>
